@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="format-detection" content="telephone=no">
+<title>LD COURTAGE — CRM Financement</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#233875;--navy-d:#1A2B5C;--sky:#73B6EE;--sky-lt:#DBE4F4;--sky-soft:#EEF4FC;
+  --ink:#1A2238;--muted:#5E6B8A;--line:#E2E8F4;--white:#FFFFFF;--bg:#F5F8FD;
+  --red:#C0392B;--green:#2E7D52;--amber:#C47830;--purple:#6B4FA0;--teal:#1A8F8F;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{overflow-x:hidden;}
+body{font-family:'Poppins',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;}
+@media(max-width:900px){ input,select,textarea{font-size:16px !important;} }
+
+.header{background:var(--white);border-bottom:1px solid var(--line);padding:0 28px;display:flex;align-items:center;justify-content:space-between;height:70px;position:sticky;top:0;z-index:200;box-shadow:0 2px 14px rgba(35,56,117,.06);}
+.logo-area{display:flex;align-items:center;gap:13px;}
+.logo-mark{width:40px;height:40px;background:var(--navy);border-radius:7px;display:flex;align-items:center;justify-content:center;position:relative;}
+.logo-mark span{color:#fff;font-weight:800;font-size:14px;letter-spacing:1px;}
+.logo-mark::after{content:'';position:absolute;right:6px;bottom:6px;width:5px;height:5px;background:var(--sky);border-radius:1px;}
+.brand .bn{font-weight:700;font-size:16px;letter-spacing:4px;color:var(--navy);line-height:1;}
+.brand .bs{font-size:7px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-top:3px;}
+.sync-pill{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:500;color:var(--muted);background:var(--sky-soft);padding:6px 13px;border-radius:20px;}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:var(--amber);}
+.sync-dot.on{background:var(--green);}
+.sync-dot.off{background:var(--red);}
+
+.wrap{max-width:1080px;margin:0 auto;padding:24px 18px 70px;}
+
+/* TÂCHES DU JOUR */
+.tasks-banner{background:var(--white);border:1.5px solid var(--sky);border-radius:14px;padding:16px 18px;margin-bottom:18px;box-shadow:0 3px 14px rgba(35,56,117,.04);}
+.tasks-head{display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+.tasks-head h3{font-size:13px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;gap:8px;}
+.tasks-count{background:var(--red);color:#fff;font-size:11px;font-weight:700;padding:2px 9px;border-radius:10px;}
+.tasks-count.zero{background:var(--green);}
+.task-item{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-top:1px solid var(--line);font-size:13px;cursor:pointer;}
+.task-item:hover{background:var(--sky-soft);}
+.task-item .ti-name{font-weight:600;color:var(--navy);}
+.task-item .ti-why{font-size:11px;color:var(--muted);}
+.task-item .ti-late{color:var(--red);font-weight:600;}
+
+/* DASHBOARD CONSEILLER */
+.dash-panel{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:18px;box-shadow:0 3px 14px rgba(35,56,117,.04);}
+.dash-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px;}
+.dash-table th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);padding:6px 8px;border-bottom:1.5px solid var(--line);}
+.dash-table td{padding:9px 8px;border-bottom:1px solid var(--line);color:var(--ink);}
+.dash-table tr:last-child td{border-bottom:none;}
+.dash-table td.num{font-weight:700;color:var(--navy);}
+
+/* PIPELINE PAR ÉTAPE (6) */
+.pipeline{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:22px;}
+.pl-card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:13px 12px;box-shadow:0 3px 14px rgba(35,56,117,.04);position:relative;overflow:hidden;cursor:pointer;transition:all .18s;}
+.pl-card:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(35,56,117,.10);}
+.pl-card.active{border-color:var(--navy);box-shadow:0 6px 18px rgba(35,56,117,.16);}
+.pl-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;}
+.pl-num{font-size:22px;font-weight:800;color:var(--navy);line-height:1;}
+.pl-lbl{font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;color:var(--muted);margin-top:6px;line-height:1.3;}
+@media(max-width:900px){ .pipeline{grid-template-columns:repeat(3,1fr);} }
+@media(max-width:520px){ .pipeline{grid-template-columns:repeat(2,1fr);} }
+
+.toolbar{display:flex;gap:12px;align-items:center;margin-bottom:20px;flex-wrap:wrap;}
+.search{flex:1;min-width:180px;position:relative;}
+.search input{width:100%;padding:11px 14px 11px 38px;border:1.5px solid var(--line);border-radius:10px;font-family:'Poppins',sans-serif;font-size:14px;background:var(--white);outline:none;transition:border-color .2s;}
+.search input:focus{border-color:var(--sky);}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);}
+.filter-sel{padding:11px 14px;border:1.5px solid var(--line);border-radius:10px;font-family:'Poppins',sans-serif;font-size:13px;background:var(--white);color:var(--navy);outline:none;cursor:pointer;}
+.btn{font-family:'Poppins',sans-serif;font-size:13px;font-weight:600;border:none;border-radius:10px;padding:11px 18px;cursor:pointer;transition:all .18s;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;}
+.btn-primary{background:var(--navy);color:#fff;}
+.btn-primary:hover{background:var(--navy-d);transform:translateY(-1px);box-shadow:0 6px 18px rgba(35,56,117,.22);}
+.btn-sky{background:var(--sky);color:var(--navy);}
+.btn-sky:hover{filter:brightness(1.04);}
+.btn-out{background:transparent;color:var(--navy);border:1.5px solid var(--line);}
+.btn-out:hover{border-color:var(--navy);}
+.btn-danger{background:transparent;color:var(--red);border:1.5px solid rgba(192,57,43,.3);}
+.btn-danger:hover{background:rgba(192,57,43,.07);}
+
+.dossier-list{display:flex;flex-direction:column;gap:12px;}
+
+/* KANBAN */
+.kanban-wrap{display:flex;gap:14px;overflow-x:auto;padding-bottom:14px;-webkit-overflow-scrolling:touch;}
+.kanban-col{flex:0 0 270px;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:12px;min-height:120px;transition:background .15s,outline .15s;}
+.kanban-col.drag-over{background:var(--sky-soft);outline:2px dashed var(--sky);}
+.kanban-col-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:9px;border-bottom:3px solid var(--line);}
+.kanban-col-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;line-height:1.3;}
+.kanban-col-count{font-size:11px;font-weight:700;color:#fff;padding:2px 9px;border-radius:10px;flex-shrink:0;margin-left:8px;}
+.kanban-card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:10px;cursor:grab;font-size:12.5px;transition:box-shadow .15s,opacity .15s;}
+.kanban-card:hover{box-shadow:0 4px 12px rgba(35,56,117,.10);}
+.kanban-card.dragging{opacity:.35;}
+.kanban-card.urgent{border-color:var(--red);box-shadow:0 0 0 1px rgba(192,57,43,.3);}
+.kanban-card .kc-name{font-weight:700;color:var(--navy);font-size:13px;margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+.kanban-card .kc-meta{font-size:10.5px;color:var(--muted);margin-bottom:7px;display:flex;flex-wrap:wrap;gap:5px;}
+.kanban-card .progress{height:6px;margin-bottom:6px;}
+.kanban-card .kc-foot{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--muted);}
+.kanban-card .kc-move{font-size:9.5px;border:1px solid var(--line);border-radius:7px;padding:2px 6px;background:var(--white);cursor:pointer;color:var(--muted);}
+.kanban-empty{font-size:11px;color:var(--muted);text-align:center;padding:18px 4px;}
+.view-toggle{display:flex;background:var(--sky-soft);border-radius:10px;padding:3px;gap:2px;}
+.view-toggle button{font-family:'Poppins',sans-serif;font-size:12px;font-weight:600;border:none;background:transparent;color:var(--muted);padding:8px 13px;border-radius:8px;cursor:pointer;transition:all .15s;}
+.view-toggle button.active{background:var(--navy);color:#fff;}
+.dossier-card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:0 3px 14px rgba(35,56,117,.04);cursor:pointer;transition:all .18s;position:relative;}
+.dossier-card:hover{border-color:var(--sky);transform:translateY(-1px);box-shadow:0 8px 22px rgba(35,56,117,.10);}
+.dossier-card.urgent{border-color:var(--red);box-shadow:0 3px 14px rgba(192,57,43,.10);animation:urgentPulse 1.8s ease-in-out infinite;}
+.dossier-card.urgent::before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:4px;background:var(--red);border-radius:0 4px 4px 0;}
+@keyframes urgentPulse{
+  0%{box-shadow:0 0 0 0 rgba(192,57,43,.45);}
+  70%{box-shadow:0 0 0 11px rgba(192,57,43,0);}
+  100%{box-shadow:0 0 0 0 rgba(192,57,43,0);}
+}
+@media(prefers-reduced-motion:reduce){ .dossier-card.urgent{animation:none;} }
+.dc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:14px;}
+.dc-name{font-size:16px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+.dc-meta{font-size:11.5px;color:var(--muted);margin-top:5px;display:flex;gap:7px;flex-wrap:wrap;align-items:center;}
+.dc-meta .badge{background:var(--sky-soft);color:var(--navy);padding:2px 9px;border-radius:12px;font-weight:500;}
+.dc-right{display:flex;align-items:flex-start;gap:10px;}
+.dc-pct{font-size:20px;font-weight:800;color:var(--navy);text-align:right;line-height:1;}
+.dc-pct small{font-size:10px;font-weight:500;color:var(--muted);display:block;text-transform:uppercase;letter-spacing:.5px;margin-top:3px;}
+.dc-pct.done{color:var(--green);}
+.urgent-toggle{background:transparent;border:none;cursor:pointer;padding:4px;border-radius:8px;color:var(--line);transition:all .15s;flex-shrink:0;}
+.urgent-toggle:hover{background:rgba(192,57,43,.08);color:var(--red);}
+.urgent-toggle.on{color:var(--red);}
+.urgent-flag{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;background:var(--red);color:#fff;padding:2px 9px;border-radius:10px;display:inline-flex;align-items:center;gap:4px;}
+.progress{height:9px;background:var(--sky-lt);border-radius:6px;overflow:hidden;}
+.progress .bar{height:100%;background:linear-gradient(90deg,var(--sky),var(--navy));border-radius:6px;transition:width .4s;}
+.progress .bar.done{background:linear-gradient(90deg,#5DBE89,var(--green));}
+.dc-sub{font-size:11px;color:var(--muted);margin-top:7px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;}
+.dc-sub .nc{color:var(--amber);font-weight:600;}
+.etape-sel{font-family:'Poppins',sans-serif;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;border:none;border-radius:10px;padding:4px 9px 4px 9px;cursor:pointer;outline:none;appearance:none;}
+
+.empty{text-align:center;padding:70px 20px;color:var(--muted);}
+.empty svg{margin-bottom:14px;opacity:.4;}
+.empty h3{font-size:16px;color:var(--navy);font-weight:600;margin-bottom:6px;}
+.empty p{font-size:13px;}
+
+.overlay{position:fixed;inset:0;background:rgba(26,34,56,.55);backdrop-filter:blur(3px);display:none;align-items:flex-start;justify-content:center;z-index:1000;padding:24px 16px;overflow-y:auto;}
+.overlay.show{display:flex;}
+.modal{background:var(--bg);border-radius:18px;width:100%;max-width:780px;margin:auto;box-shadow:0 24px 60px rgba(0,0,0,.3);overflow:hidden;}
+.modal-head{background:var(--navy);color:#fff;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5;}
+.modal-head h2{font-size:17px;font-weight:700;display:flex;align-items:center;gap:10px;}
+.modal-head .close{background:rgba(255,255,255,.15);border:none;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:18px;transition:background .2s;}
+.modal-head .close:hover{background:rgba(255,255,255,.3);}
+.modal-body{padding:22px 24px;max-height:calc(100vh - 160px);overflow-y:auto;}
+
+.section-t{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--navy);margin:18px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--sky-lt);display:flex;align-items:center;gap:9px;}
+.section-t:first-child{margin-top:0;}
+.section-t::before{content:'';width:16px;height:3px;background:var(--sky);border-radius:2px;}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px 16px;}
+.fg{display:flex;flex-direction:column;gap:5px;}
+.fg.full{grid-column:1/-1;}
+.lbl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);}
+.inp,.sel,.txa{font-family:'Poppins',sans-serif;font-size:14px;color:var(--navy);background:var(--white);border:1.5px solid var(--line);border-radius:9px;padding:10px 12px;outline:none;transition:border-color .2s;width:100%;}
+.inp:focus,.sel:focus,.txa:focus{border-color:var(--sky);}
+.txa{resize:vertical;min-height:74px;line-height:1.5;}
+
+.etape-track{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;}
+.etape-pill{font-size:10.5px;font-weight:600;padding:7px 11px;border-radius:9px;cursor:pointer;border:1.5px solid var(--line);background:var(--white);color:var(--muted);transition:all .15s;}
+.etape-pill.current{color:#fff;border-color:transparent;}
+
+.profil-grid{display:flex;flex-wrap:wrap;gap:8px;}
+.profil-chip{display:flex;align-items:center;gap:7px;background:var(--white);border:1.5px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;font-size:12.5px;color:var(--navy);transition:all .18s;user-select:none;}
+.profil-chip input{width:15px;height:15px;accent-color:var(--navy);}
+.profil-chip:has(input:checked){background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600;}
+
+.pieces-wrap{background:var(--white);border:1px solid var(--line);border-radius:12px;padding:6px;}
+.piece-group-t{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--sky);padding:13px 12px 6px;}
+.piece{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:9px;transition:background .15s;flex-wrap:wrap;}
+.piece:hover{background:var(--sky-soft);}
+.piece.drag-over{background:var(--sky-lt);outline:2px dashed var(--sky);}
+.piece-cb{width:22px;height:22px;border-radius:6px;border:2px solid var(--line);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .18s;background:var(--white);cursor:pointer;}
+.piece.checked .piece-cb{background:var(--green);border-color:var(--green);}
+.piece.nc .piece-cb{background:var(--amber);border-color:var(--amber);}
+.piece-cb svg{opacity:0;transition:opacity .15s;}
+.piece.checked .piece-cb svg,.piece.nc .piece-cb svg{opacity:1;}
+.piece-label{font-size:13.5px;color:var(--ink);flex:1;min-width:120px;transition:all .15s;cursor:pointer;}
+.piece.checked .piece-label{color:var(--muted);text-decoration:line-through;}
+.piece.nc .piece-label{color:var(--amber);}
+.nc-toggle{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:600;color:var(--muted);background:var(--white);border:1.5px solid var(--line);border-radius:8px;padding:5px 9px;cursor:pointer;white-space:nowrap;transition:all .15s;}
+.nc-toggle:hover{border-color:var(--amber);color:var(--amber);}
+.nc-toggle.on{background:var(--amber);border-color:var(--amber);color:#fff;}
+.piece-link{display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.lk-add{display:inline-flex;align-items:center;gap:5px;font-family:'Poppins',sans-serif;font-size:11px;font-weight:600;color:var(--muted);background:var(--white);border:1.5px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer;transition:all .15s;}
+.lk-add:hover{border-color:var(--sky);color:var(--navy);background:var(--sky-soft);}
+.lk-open{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:var(--green);color:#fff;text-decoration:none;cursor:pointer;border:none;transition:filter .15s;}
+.lk-open:hover{filter:brightness(1.08);}
+.lk-open.file{background:var(--navy);}
+.lk-edit{width:26px;height:30px;border:none;background:transparent;color:var(--muted);cursor:pointer;border-radius:6px;font-size:15px;line-height:1;}
+.lk-edit:hover{background:var(--sky-soft);color:var(--navy);}
+.piece-filename{font-size:10px;color:var(--muted);width:100%;padding-left:33px;margin-top:-4px;}
+.piece-filename b{color:var(--navy);font-weight:600;}
+.piece-ncreason{font-size:10.5px;color:var(--amber);width:100%;padding-left:33px;margin-top:-4px;font-weight:500;display:flex;align-items:center;gap:6px;}
+.piece-ncreason span.edit{cursor:pointer;text-decoration:underline;color:var(--muted);}
+
+.relance-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
+.relance-row .rl-lbl{font-size:12px;font-weight:600;color:var(--navy);min-width:120px;}
+.relance-row input[type=date]{font-family:'Poppins',sans-serif;font-size:13px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--navy);background:var(--white);outline:none;}
+.relance-row input[type=date]:focus{border-color:var(--sky);}
+.rl-today{font-size:11px;font-weight:600;color:var(--sky);background:var(--sky-soft);border:1.5px solid var(--sky-lt);border-radius:8px;padding:7px 11px;cursor:pointer;}
+.rl-today:hover{background:var(--sky-lt);}
+
+/* BANQUES SOLLICITÉES */
+.banque-row{display:flex;align-items:center;gap:8px;background:var(--white);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:8px;flex-wrap:wrap;}
+.banque-row .bq-nom{font-weight:600;color:var(--navy);font-size:13px;flex:1;min-width:110px;}
+.banque-statut{font-family:'Poppins',sans-serif;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;border:none;border-radius:8px;padding:5px 9px;cursor:pointer;outline:none;color:#fff;}
+.banque-taux{width:80px;font-size:12px;border:1.5px solid var(--line);border-radius:7px;padding:5px 7px;font-family:'Poppins',sans-serif;color:var(--navy);}
+.banque-del{background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px;}
+.banque-del:hover{background:rgba(192,57,43,.08);color:var(--red);}
+.banque-add-row{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;}
+.banque-add-row input{flex:1;min-width:140px;}
+.bq-summary{display:inline-flex;gap:6px;flex-wrap:wrap;}
+.bq-pill{font-size:9.5px;font-weight:700;padding:2px 8px;border-radius:10px;color:#fff;}
+
+.histo-add{display:flex;gap:8px;margin-bottom:12px;}
+.histo-add textarea{flex:1;}
+.histo-list{display:flex;flex-direction:column;gap:0;}
+.histo-item{padding:10px 0;border-top:1px solid var(--line);font-size:13px;}
+.histo-item:first-child{border-top:none;}
+.histo-date{font-size:10.5px;color:var(--muted);font-weight:600;margin-bottom:3px;}
+.histo-txt{color:var(--ink);line-height:1.4;}
+
+.modal-progress{position:sticky;bottom:0;background:var(--white);border-top:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:16px;}
+.modal-progress .pwrap{flex:1;}
+.modal-progress .ptxt{font-size:12px;font-weight:600;color:var(--navy);margin-bottom:5px;display:flex;justify-content:space-between;}
+.modal-actions{display:flex;gap:10px;padding:16px 24px 20px;flex-wrap:wrap;}
+
+.urgent-modal-btn{background:transparent;border:1.5px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .15s;}
+.urgent-modal-btn:hover{background:rgba(255,255,255,.15);}
+.urgent-modal-btn.on{background:var(--red);border-color:var(--red);}
+
+.toast{position:fixed;bottom:26px;right:26px;background:var(--navy);color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.18);opacity:0;transform:translateY(10px);transition:all .25s;z-index:2000;}
+.toast.show{opacity:1;transform:translateY(0);}
+.toast.error{background:var(--red);}
+.toast.ok{background:var(--green);}
+
+footer{text-align:center;padding:20px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);}
+footer span{color:var(--sky);font-weight:600;}
+
+@media(max-width:680px){
+  .grid{grid-template-columns:1fr;} .fg.full{grid-column:1;}
+  .header{padding:0 16px;} .modal-actions .btn{flex:1;justify-content:center;}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-area">
+    <div class="logo-mark"><span>LD</span></div>
+    <div class="brand"><div class="bn">COURTAGE</div><div class="bs">CRM Financement</div></div>
+  </div>
+  <div class="sync-pill"><span class="sync-dot" id="sync-dot"></span><span id="sync-text">Local</span></div>
+</div>
+
+<div class="wrap">
+
+  <div class="tasks-banner" id="tasks-banner">
+    <div class="tasks-head" onclick="toggleTasksOpen()">
+      <h3>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--sky)"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Mes tâches du jour
+        <span class="tasks-count" id="tasks-count">0</span>
+      </h3>
+      <span id="tasks-chevron" style="color:var(--muted);font-size:12px;">▾</span>
+    </div>
+    <div id="tasks-body" style="margin-top:4px;"></div>
+  </div>
+
+  <div class="dash-panel" id="dash-panel" style="display:none;"></div>
+
+  <div class="pipeline" id="pipeline"></div>
+
+  <div class="toolbar">
+    <div class="view-toggle">
+      <button id="vt-liste" class="active" onclick="setViewMode('liste')">☰ Liste</button>
+      <button id="vt-kanban" onclick="setViewMode('kanban')">⬚ Kanban</button>
+    </div>
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="search" placeholder="Rechercher un client…" oninput="render()">
+    </div>
+    <select class="filter-sel" id="filter-tri" onchange="render()">
+      <option value="recent">Tri : plus récents</option>
+      <option value="ancien">Tri : plus anciens</option>
+    </select>
+    <button class="btn btn-out" onclick="toggleDashboard()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Tableau de bord
+    </button>
+    <button class="btn btn-out" onclick="seedTestData()" title="Génère 20 dossiers fictifs pour tester l'application">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      Dossiers test
+    </button>
+    <button class="btn btn-out" onclick="recalcAllCommissions()" title="Recalcule les commissions banque (0,5%) et apporteur (barème) de tous les dossiers existants">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      Recalculer commissions
+    </button>
+    <button class="btn btn-primary" onclick="openNew()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Nouveau dossier
+    </button>
+  </div>
+
+  <div class="dossier-list" id="dossier-list"></div>
+
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modal-title">Nouveau dossier</h2>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="urgent-modal-btn" id="urgent-modal-btn" style="display:none;" onclick="toggleUrgentModal()"></button>
+        <button class="close" onclick="closeModal()">✕</button>
+      </div>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-progress" id="modal-progress" style="display:none;">
+      <div class="pwrap">
+        <div class="ptxt"><span>Avancement des pièces</span><span id="mp-pct">0 %</span></div>
+        <div class="progress"><div class="bar" id="mp-bar" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<div class="overlay" id="confirm-overlay" style="z-index:1100;">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-head"><h2>Confirmation</h2></div>
+    <div style="padding:22px 24px;font-size:14px;color:var(--ink);line-height:1.5;" id="confirm-message"></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="confirm-yes">Confirmer</button>
+      <button class="btn btn-out" id="confirm-no">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="file-input" style="display:none" multiple>
+
+<div class="toast" id="toast"></div>
+
+<footer>LD COURTAGE · <span>Courtier en financement immobilier</span></footer>
+
+<script>
+const SUPABASE_URL = "";
+const SUPABASE_ANON_KEY = "";
+/*
+   create table dossiers_financement (
+     id uuid primary key default gen_random_uuid(),
+     created_at timestamptz default now(),
+     updated_at timestamptz default now(),
+     data jsonb not null
+   );
+   alter table dossiers_financement enable row level security;
+   create policy "acces complet" on dossiers_financement for all using (true) with check (true);
+*/
+
+let sb=null, useCloud=false, dossiers=[], currentId=null, pipelineFilter='';
+
+const TITULAIRE_NOM = 'Loïc Da Rocha';
+const TITULAIRE_EMAIL = 'loic@ld-courtage.fr';
+const LS_KEY = 'ld_crm_financement_v1';
+
+/* ───────── ÉTAPES DU DOSSIER (avancement) ───────── */
+const ETAPES = [
+  {key:'prospect',          label:'Prospect',              color:'#5E6B8A'},
+  {key:'attentecompromis',  label:'En attente de compromis', color:'#73B6EE'},
+  {key:'compromissigne',    label:'Compromis signé',       color:'#C47830'},
+  {key:'envoibanque',       label:'Envoi en banque',       color:'#233875'},
+  {key:'rdvsynthese',       label:'RDV synthèse',          color:'#6B4FA0'},
+  {key:'offrepret',         label:'Offre de prêt éditée',  color:'#2E7D52'}
+];
+function etapeInfo(key){ return ETAPES.find(e=>e.key===key)||ETAPES[0]; }
+
+/* ───────── STATUTS BANQUES SOLLICITÉES ───────── */
+const BANQUE_STATUTS = [
+  {key:'envoye',  label:'Envoyé',         color:'#73B6EE'},
+  {key:'attente', label:'En attente',     color:'#C47830'},
+  {key:'accepte', label:'Accord',         color:'#2E7D52'},
+  {key:'refuse',  label:'Refusé',         color:'#C0392B'}
+];
+function banqueSummaryHTML(d){
+  const list=(d.banquesSollicitees||[]).filter(b=>b.statut==='envoye'||b.statut==='attente');
+  if(!list.length) return '';
+  return list.map(b=>{
+    const si=banqueStatutInfo(b.statut);
+    return `<span class="bq-pill" style="background:${si.color};" title="${esc(si.label)}">${esc(b.nom)}</span>`;
+  }).join('');
+}
+function banqueStatutInfo(key){ return BANQUE_STATUTS.find(s=>s.key===key)||BANQUE_STATUTS[0]; }
+
+/* ───────── PIÈCES — MATRICE PRÊT IMMOBILIER ───────── */
+const PIECE_DEFS = [
+  {key:'identite',     label:"Pièce d'identité (CNI / passeport)",        group:'Administratif'},
+  {key:'domicile',     label:'Justificatif de domicile',                  group:'Administratif'},
+  {key:'famille',      label:'Livret de famille / contrat de mariage / PACS', group:'Administratif'},
+  {key:'mandat',       label:'Mandat de recherche de financement signé',  group:'Administratif'},
+  {key:'bulletins',    label:'3 derniers bulletins de salaire',           group:'Revenus'},
+  {key:'contrattravail',label:"Contrat de travail / attestation employeur", group:'Revenus'},
+  {key:'avisimposition',label:'2 derniers avis d\'imposition',            group:'Revenus'},
+  {key:'bilans',       label:'2 derniers bilans comptables',              group:'Revenus'},
+  {key:'kbis',         label:'Extrait Kbis / immatriculation',            group:'Revenus'},
+  {key:'retraite',     label:'Justificatif de pension de retraite',       group:'Revenus'},
+  {key:'releves',      label:'3 derniers relevés de compte (tous comptes)', group:'Bancaire'},
+  {key:'apport',       label:"Justificatif d'apport personnel",           group:'Bancaire'},
+  {key:'ribb',         label:'RIB',                                       group:'Bancaire'},
+  {key:'tableauxcredits',label:"Tableaux d'amortissement des crédits en cours", group:'Bancaire'},
+  {key:'assuranceemprunteur',label:"Questionnaire / attestation assurance emprunteur", group:'Assurance'},
+  {key:'compromis',    label:'Compromis / promesse de vente',             group:'Bien immobilier'},
+  {key:'titrepropriete',label:'Titre de propriété du bien actuel',        group:'Bien immobilier'},
+  {key:'reglementcopro',label:'Règlement de copropriété / état descriptif de division', group:'Bien immobilier'},
+  {key:'permisconstruire',label:'Permis de construire / devis travaux',   group:'Bien immobilier'},
+  {key:'ptz',          label:"Justificatif éligibilité PTZ / Action Logement", group:'Aides'},
+  {key:'bailexistant', label:'Bail en cours sur le bien (location)',      group:'Investissement locatif'},
+  {key:'previsionnel', label:'Prévisionnel locatif / estimation loyer',   group:'Investissement locatif'},
+  {key:'offrespretexistants',label:'Offres de prêt existantes à racheter', group:'Rachat de crédits'}
+];
+
+/* Profils d'emprunteur / nature d'opération — cumulables */
+const LOAN_PROFILES = {
+  'SALARIÉ CDI':            ['identite','domicile','famille','mandat','bulletins','contrattravail','avisimposition','releves','apport','ribb','assuranceemprunteur'],
+  'SALARIÉ CDD / INTÉRIM':  ['identite','domicile','famille','mandat','bulletins','contrattravail','avisimposition','releves','apport','ribb','assuranceemprunteur'],
+  'INDÉPENDANT / TNS':      ['identite','domicile','famille','mandat','avisimposition','bilans','kbis','releves','apport','ribb','assuranceemprunteur'],
+  'RETRAITÉ':                ['identite','domicile','famille','mandat','retraite','avisimposition','releves','apport','ribb','assuranceemprunteur'],
+  'PRIMO-ACCÉDANT':          ['compromis','reglementcopro','ptz'],
+  'INVESTISSEMENT LOCATIF':  ['compromis','reglementcopro','bailexistant','previsionnel'],
+  'CONSTRUCTION / VEFA':     ['permisconstruire','reglementcopro'],
+  'RACHAT DE CRÉDITS':       ['tableauxcredits','offrespretexistants'],
+  'PRÊT RELAIS':             ['titrepropriete','compromis','tableauxcredits']
+};
+const PROFILE_LIST = Object.keys(LOAN_PROFILES);
+
+/* Pièces personnelles à dupliquer si co-emprunteur (identité, revenus...) */
+const PERSON_PIECES = ['identite','bulletins','contrattravail','avisimposition','bilans','kbis','retraite','releves'];
+
+async function init(){
+  if(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase){
+    try{ sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY); useCloud=true; setSync('on','Synchronisé'); }
+    catch(e){ console.error(e); setSync('off','Erreur Supabase'); }
+  } else setSync('','Local');
+  document.getElementById('file-input').addEventListener('change',onFileInput);
+  await loadAll(); render();
+}
+function setSync(state,txt){ const d=document.getElementById('sync-dot'); d.className='sync-dot'+(state?' '+state:''); document.getElementById('sync-text').textContent=txt; }
+
+async function loadAll(){
+  if(useCloud){
+    try{ const {data,error}=await sb.from('dossiers_financement').select('*').order('updated_at',{ascending:false}); if(error)throw error; dossiers=(data||[]).map(r=>({...r.data,_id:r.id})); return; }
+    catch(e){ console.error(e); toast('Erreur cloud, bascule local.','error'); useCloud=false; setSync('off','Local (erreur)'); }
+  }
+  try{ dossiers=JSON.parse(localStorage.getItem(LS_KEY)||'[]'); }catch(e){ dossiers=[]; }
+}
+async function persist(d){
+  d.updated_at=new Date().toISOString();
+  if(useCloud){
+    try{
+      if(d._id){ const {error}=await sb.from('dossiers_financement').update({data:stripMeta(d),updated_at:d.updated_at}).eq('id',d._id); if(error)throw error; }
+      else{ const {data,error}=await sb.from('dossiers_financement').insert({data:stripMeta(d)}).select().single(); if(error)throw error; d._id=data.id; }
+      return true;
+    }catch(e){ console.error(e); toast('Erreur sauvegarde cloud.','error'); return false; }
+  }
+  if(!d._id) d._id='loc_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
+  const idx=dossiers.findIndex(x=>x._id===d._id);
+  if(idx>=0) dossiers[idx]=d; else dossiers.unshift(d);
+  try{ localStorage.setItem(LS_KEY,JSON.stringify(dossiers)); }
+  catch(e){ console.error(e); toast('Stockage local indisponible dans ce navigateur/contexte.','error'); return false; }
+  return true;
+}
+function stripMeta(d){ const c={...d}; delete c._id; return c; }
+async function removeDossier(id){
+  if(useCloud){ try{ const {error}=await sb.from('dossiers_financement').delete().eq('id',id); if(error)throw error; }catch(e){ console.error(e); toast('Erreur suppression cloud.','error'); return; } }
+  dossiers=dossiers.filter(d=>d._id!==id);
+  if(!useCloud){ try{ localStorage.setItem(LS_KEY,JSON.stringify(dossiers)); }catch(e){ console.error(e); toast('Stockage local indisponible.','error'); } }
+}
+
+function generatePieces(profils,coEmprunteur){
+  const keys=[];
+  (profils||[]).forEach(pr=>{ (LOAN_PROFILES[pr]||[]).forEach(k=>{ if(!keys.includes(k)) keys.push(k); }); });
+  const base=PIECE_DEFS.filter(p=>keys.includes(p.key));
+  if(!coEmprunteur) return base.map(p=>({key:p.key,label:p.label,group:p.group}));
+  const out=[];
+  base.forEach(p=>{
+    if(PERSON_PIECES.includes(p.key)){
+      out.push({key:p.key+'_1',label:p.label+' (Emprunteur)',group:p.group});
+      out.push({key:p.key+'_2',label:p.label+' (Co-emprunteur)',group:p.group});
+    } else {
+      out.push({key:p.key,label:p.label,group:p.group});
+    }
+  });
+  return out;
+}
+
+function pieceStats(d){
+  const total=(d.pieces||[]).length;
+  const done=(d.pieces||[]).filter(p=>p.status==='ok').length;
+  const nc=(d.pieces||[]).filter(p=>p.status==='nc').length;
+  const pct=total?Math.round(done/total*100):0;
+  return {total,done,nc,pct};
+}
+function dossierState(d){
+  const s=pieceStats(d);
+  if(s.total>0 && s.pct===100) return 'ajour';
+  return 'incomplet';
+}
+
+/* ───────── PIPELINE PAR ÉTAPE ───────── */
+function renderPipeline(){
+  const f=pipelineFilter;
+  document.getElementById('pipeline').innerHTML = ETAPES.map(e=>{
+    const n=dossiers.filter(d=>(d.etape||'prospect')===e.key).length;
+    return `<div class="pl-card ${f===e.key?'active':''}" style="--c:${e.color}" onclick="setPipeline('${e.key}')">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:4px;background:${e.color}"></div>
+      <div class="pl-num" style="color:${e.color}">${n}</div>
+      <div class="pl-lbl">${esc(e.label)}</div>
+    </div>`;
+  }).join('');
+}
+function setPipeline(f){ pipelineFilter=(pipelineFilter===f?'':f); render(); }
+
+/* ───────── BASCULE DE VUE LISTE / KANBAN ───────── */
+let viewMode='liste';
+function setViewMode(m){
+  viewMode=m;
+  document.getElementById('vt-liste').classList.toggle('active',m==='liste');
+  document.getElementById('vt-kanban').classList.toggle('active',m==='kanban');
+  render();
+}
+
+/* ───────── RENDU LISTE / KANBAN ───────── */
+function render(){
+  renderPipeline();
+  renderTasksToday();
+  if(dashOpen) renderDashboard();
+  const q=(document.getElementById('search').value||'').toLowerCase();
+  const tri=document.getElementById('filter-tri').value;
+  const list=document.getElementById('dossier-list');
+  let items=dossiers.slice();
+  if(q) items=items.filter(d=>((d.prenom||'')+' '+(d.nom||'')).toLowerCase().includes(q));
+
+  items.sort((a,b)=>{
+    const ka=a.created_at||a.updated_at||'', kb=b.created_at||b.updated_at||'';
+    return tri==='ancien'? ka.localeCompare(kb) : kb.localeCompare(ka);
+  });
+
+  if(viewMode==='kanban'){ renderKanban(list, items); return; }
+
+  if(pipelineFilter) items=items.filter(d=>(d.etape||'prospect')===pipelineFilter);
+
+  if(items.length===0){
+    list.innerHTML=`<div class="empty">
+      <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#233875" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <h3>Aucun dossier</h3><p>Cliquez sur « Nouveau dossier » pour commencer.</p></div>`;
+    return;
+  }
+
+  list.innerHTML=items.map(d=>{
+    const s=pieceStats(d);
+    const done=dossierState(d)==='ajour';
+    const name=((d.prenom||'')+' '+(d.nom||'').toUpperCase()).trim()||'Sans nom';
+    const coName=d.coEmprunteur?(((d.coPrenom||'')+' '+(d.coNom||'').toUpperCase()).trim()):'';
+    const profils=(d.profils||[]).map(c=>`<span class="badge">${esc(c)}</span>`).join('');
+    const ei=etapeInfo(d.etape||'prospect');
+    const etapeSelectHtml=`<select class="etape-sel" style="background:${ei.color};color:#fff;" onclick="event.stopPropagation()" onchange="event.stopPropagation();changeEtape('${d._id}',this.value)">
+      ${ETAPES.map(e=>`<option value="${e.key}" ${e.key===d.etape?'selected':''}>${esc(e.label)}</option>`).join('')}
+    </select>`;
+    return `<div class="dossier-card ${d.urgent?'urgent':''}" onclick="openDossier('${d._id}')">
+      <div class="dc-top">
+        <div style="flex:1;min-width:0;">
+          <div class="dc-name">${esc(name)}${coName?` <span style="color:var(--muted);font-weight:500;font-size:13px;">+ ${esc(coName)}</span>`:''} ${d.urgent?'<span class="urgent-flag">⚠ Urgent</span>':''}</div>
+          <div class="dc-meta">
+            ${d.montantPret?`<span class="badge">${Number(d.montantPret).toLocaleString('fr-FR')} €</span>`:''}
+            ${d.coEmprunteur?`<span class="badge">+ co-emprunteur</span>`:''}
+            ${d.apporteurAffaire?`<span class="badge" style="background:#EDE6F7;color:var(--purple);">Apporté par ${esc(d.apporteurAffaire)}</span>`:''}
+            <span class="bq-summary">${banqueSummaryHTML(d)}</span>
+            ${profils||'<span class="badge">Sans profil</span>'}
+          </div>
+        </div>
+        <div class="dc-right">
+          <button class="urgent-toggle ${d.urgent?'on':''}" title="Marquer urgent" onclick="event.stopPropagation();toggleUrgent('${d._id}')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="${d.urgent?'currentColor':'none'}" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </button>
+          <div class="dc-pct ${done?'done':''}">${s.pct}%<small>${s.done}/${s.total} pièces</small></div>
+        </div>
+      </div>
+      <div class="progress"><div class="bar ${done?'done':''}" style="width:${s.pct}%"></div></div>
+      <div class="dc-sub">
+        ${etapeSelectHtml}
+        <span>${done?'✓ Dossier à jour':(s.total-s.done)+' pièce(s) en attente'}</span>
+        ${s.nc?`<span class="nc">⚠ ${s.nc} non conforme(s)</span>`:''}
+        ${(d.etape==='attentecompromis'&&d.dateSignatureCompromis)?`<span style="color:var(--purple);font-weight:600;">Signature compromis prévue le ${frDate(d.dateSignatureCompromis)}</span>`:''}
+        ${(d.honoraires||d.commissionBanque||d.commissionApporteur)?`<span style="color:var(--green);font-weight:600;">Gain net est. : ${calcGain(d.honoraires,d.commissionBanque,d.commissionApporteur).toLocaleString('fr-FR',{maximumFractionDigits:0})} €</span>`:''}
+        ${d.relance2?`<span>2e relance : ${frDate(d.relance2)}</span>`:(d.relance1?`<span>1re relance : ${frDate(d.relance1)}</span>`:'')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function frDate(iso){ if(!iso)return''; const p=iso.split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:iso; }
+
+/* ───────── CALCUL DU GAIN NET ───────── */
+/* ───────── COMMISSION APPORTEUR — BARÈME AUTOMATIQUE ───────── */
+function calcCommissionApporteurAuto(montant){
+  const m=parseFloat(montant)||0;
+  if(m<150000) return 450;
+  if(m<=220000) return 700;
+  return 1000;
+}
+function calcCommissionBanqueAuto(montant){
+  const m=parseFloat(montant)||0;
+  return Math.round(m*0.005*100)/100;
+}
+function onMontantInput(){
+  const autoElA=document.getElementById('f_commissionApporteurAuto');
+  if(autoElA ? autoElA.value!=='false' : true){
+    const inp=document.getElementById('f_commissionApporteur');
+    if(inp) inp.value=calcCommissionApporteurAuto(val('f_montantPret'));
+  }
+  const autoElB=document.getElementById('f_commissionBanqueAuto');
+  if(autoElB ? autoElB.value!=='false' : true){
+    const inp=document.getElementById('f_commissionBanque');
+    if(inp) inp.value=calcCommissionBanqueAuto(val('f_montantPret'));
+  }
+  updateGainPreview();
+}
+function onCommissionBanqueInput(){
+  const autoEl=document.getElementById('f_commissionBanqueAuto');
+  if(autoEl) autoEl.value='false';
+  updateGainPreview();
+}
+function resetCommissionBanqueAuto(){
+  const auto=calcCommissionBanqueAuto(val('f_montantPret'));
+  const inp=document.getElementById('f_commissionBanque');
+  if(inp) inp.value=auto;
+  const autoEl=document.getElementById('f_commissionBanqueAuto');
+  if(autoEl) autoEl.value='true';
+  updateGainPreview();
+  if(currentId) saveBasicFields();
+  toast('Commission banque recalculée (0,5 % du montant emprunté).','ok');
+}
+function onCommissionApporteurInput(){
+  const autoEl=document.getElementById('f_commissionApporteurAuto');
+  if(autoEl) autoEl.value='false';
+  updateGainPreview();
+}
+function resetCommissionApporteurAuto(){
+  const auto=calcCommissionApporteurAuto(val('f_montantPret'));
+  const inp=document.getElementById('f_commissionApporteur');
+  if(inp) inp.value=auto;
+  const autoEl=document.getElementById('f_commissionApporteurAuto');
+  if(autoEl) autoEl.value='true';
+  updateGainPreview();
+  if(currentId) saveBasicFields();
+  toast('Commission apporteur recalculée selon le barème (450 € / 700 € / 1000 €).','ok');
+}
+
+function calcGain(fraisCourtage,commissionBanque,commissionApporteur){
+  const fc=parseFloat(fraisCourtage)||0, cb=parseFloat(commissionBanque)||0, ca=parseFloat(commissionApporteur)||0;
+  return (fc+cb-ca)*0.75;
+}
+function updateGainPreview(){
+  const box=document.getElementById('gain-preview'); if(!box) return;
+  const fc=val('f_honoraires'), cb=val('f_commissionBanque'), ca=val('f_commissionApporteur');
+  const gain=calcGain(fc,cb,ca);
+  box.innerHTML=`<b>Gain net estimé sur ce dossier :</b> ${gain.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} €<br>
+    <span style="color:var(--muted);font-size:11px;">(${Number(fc||0).toLocaleString('fr-FR')} € frais + ${Number(cb||0).toLocaleString('fr-FR')} € commission banque − ${Number(ca||0).toLocaleString('fr-FR')} € apporteur) × 75 %</span>`;
+}
+function gainSummaryInnerHTML(d){
+  const gain=calcGain(d.honoraires,d.commissionBanque,d.commissionApporteur);
+  return `<div>
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:.6px;opacity:.7;margin-bottom:3px;">Gain net estimé sur ce dossier</div>
+      <div style="font-size:22px;font-weight:800;">${gain.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} €</div>
+    </div>
+    <div style="font-size:11px;opacity:.8;text-align:right;line-height:1.5;">
+      Frais : ${Number(d.honoraires||0).toLocaleString('fr-FR')} € · Banque : ${Number(d.commissionBanque||0).toLocaleString('fr-FR')} € · Apporteur : −${Number(d.commissionApporteur||0).toLocaleString('fr-FR')} €<br>
+      ${d.apporteurAffaire?`Apporté par : <b>${esc(d.apporteurAffaire)}</b>`:'Apporteur : non renseigné'}
+    </div>`;
+}
+
+/* ───────── VUE KANBAN (drag & drop par étape) ───────── */
+let draggedId=null;
+function renderKanban(container, items){
+  container.innerHTML=`<div class="kanban-wrap">${ETAPES.map(e=>{
+    const colItems=items.filter(d=>(d.etape||'prospect')===e.key);
+    return `<div class="kanban-col" ondragover="kbDragOver(event)" ondragleave="kbDragLeave(event)" ondrop="kbDrop(event,'${e.key}')">
+      <div class="kanban-col-head" style="border-bottom-color:${e.color};">
+        <span class="kanban-col-title" style="color:${e.color};">${esc(e.label)}</span>
+        <span class="kanban-col-count" style="background:${e.color};">${colItems.length}</span>
+      </div>
+      ${colItems.length===0?'<div class="kanban-empty">Aucun dossier</div>':colItems.map(d=>kanbanCardHTML(d,e)).join('')}
+    </div>`;
+  }).join('')}</div>`;
+}
+function kanbanCardHTML(d,e){
+  const s=pieceStats(d);
+  const name=((d.prenom||'')+' '+(d.nom||'').toUpperCase()).trim()||'Sans nom';
+  return `<div class="kanban-card ${d.urgent?'urgent':''}" draggable="true"
+      ondragstart="kbDragStart(event,'${d._id}')" ondragend="kbDragEnd(event)"
+      onclick="openDossier('${d._id}')">
+    <div class="kc-name">${esc(name)} ${d.urgent?'<span class="urgent-flag" style="font-size:8px;">⚠</span>':''}</div>
+    <div class="kc-meta">
+      ${d.montantPret?`<span>${Number(d.montantPret).toLocaleString('fr-FR')} €</span>`:''}
+      ${banqueSummaryHTML(d)}
+    </div>
+    <div class="progress"><div class="bar ${s.pct===100?'done':''}" style="width:${s.pct}%"></div></div>
+    <div class="kc-foot">
+      <span>${s.done}/${s.total} pièces</span>
+    </div>
+  </div>`;
+}
+function kbDragStart(ev,id){ draggedId=id; ev.currentTarget.classList.add('dragging'); ev.dataTransfer.effectAllowed='move'; ev.dataTransfer.setData('text/plain',id); }
+function kbDragEnd(ev){ ev.currentTarget.classList.remove('dragging'); }
+function kbDragOver(ev){ ev.preventDefault(); ev.currentTarget.classList.add('drag-over'); }
+function kbDragLeave(ev){ ev.currentTarget.classList.remove('drag-over'); }
+async function kbDrop(ev,stageKey){
+  ev.preventDefault(); ev.currentTarget.classList.remove('drag-over');
+  const id=draggedId||ev.dataTransfer.getData('text/plain');
+  draggedId=null;
+  if(!id) return;
+  await changeEtape(id,stageKey);
+}
+function esc(s){ if(s==null)return''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+async function changeEtape(id,val){
+  const d=dossiers.find(x=>x._id===id); if(!d)return;
+  d.etape=val; await persist(d); render();
+  toast('Étape mise à jour : '+etapeInfo(val).label,'ok');
+}
+
+async function toggleUrgent(id){
+  const d=dossiers.find(x=>x._id===id); if(!d)return;
+  d.urgent=!d.urgent; await persist(d); render();
+  if(currentId===id) updateUrgentModalBtn(d);
+  toast(d.urgent?'Dossier marqué urgent.':'Urgence retirée.','ok');
+}
+async function toggleUrgentModal(){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  d.urgent=!d.urgent; await persist(d); render(); updateUrgentModalBtn(d);
+}
+function updateUrgentModalBtn(d){
+  const b=document.getElementById('urgent-modal-btn');
+  b.style.display='inline-flex';
+  b.className='urgent-modal-btn'+(d.urgent?' on':'');
+  b.innerHTML=`<svg width="13" height="13" viewBox="0 0 24 24" fill="${d.urgent?'currentColor':'none'}" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> ${d.urgent?'Urgent':'Marquer urgent'}`;
+}
+
+function formHTML(d){
+  d=d||{};
+  const profils=d.profils||[];
+  return `
+  <div class="section-t">Client</div>
+  <div class="grid">
+    <div class="fg"><label class="lbl">Prénom client</label><input class="inp" id="f_prenom" value="${esc(d.prenom||'')}" placeholder="Marie" onchange="saveBasicFields()"></div>
+    <div class="fg"><label class="lbl">Nom client</label><input class="inp" id="f_nom" value="${esc(d.nom||'')}" placeholder="DUPONT" onchange="saveBasicFields()"></div>
+    <div class="fg"><label class="lbl">Email client</label><input class="inp" type="email" id="f_email" value="${esc(d.email||'')}" placeholder="client@email.fr" onchange="saveBasicFields()"></div>
+    <div class="fg"><label class="lbl">Téléphone client</label><input class="inp" type="tel" id="f_telephone" value="${esc(d.telephone||'')}" placeholder="06 12 34 56 78" onchange="saveBasicFields()"></div>
+    <div class="fg"><label class="lbl">Référence dossier</label><input class="inp" id="f_ref" value="${esc(d.ref||'')}" placeholder="LD-2026-001" onchange="saveBasicFields()"></div>
+    <div class="fg"><label class="lbl">Montant emprunté (€)</label><input class="inp" type="number" step="100" id="f_montantPret" value="${d.montantPret!=null?d.montantPret:''}" placeholder="220000" oninput="onMontantInput()" onchange="saveBasicFields()"></div>
+    <div class="fg"><label class="lbl">Frais de courtage à facturer (€)</label><input class="inp" type="number" step="0.01" id="f_honoraires" value="${d.honoraires!=null?d.honoraires:''}" placeholder="990" oninput="updateGainPreview()" onchange="saveBasicFields()"></div>
+    <div class="fg"><label class="lbl">Commission banque perçue (€)
+      <span style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--sky);cursor:pointer;" onclick="resetCommissionBanqueAuto()">↺ auto</span>
+    </label><input class="inp" type="number" step="0.01" id="f_commissionBanque" value="${d.commissionBanque!=null?d.commissionBanque:''}" placeholder="0,5 % du prêt" oninput="onCommissionBanqueInput()" onchange="saveBasicFields()"></div>
+    <input type="hidden" id="f_commissionBanqueAuto" value="${d.commissionBanqueAuto!==false?'true':'false'}">
+    <div class="fg"><label class="lbl">Commission due à l'apporteur (€)
+      <span style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--sky);cursor:pointer;" onclick="resetCommissionApporteurAuto()">↺ auto</span>
+    </label><input class="inp" type="number" step="0.01" id="f_commissionApporteur" value="${d.commissionApporteur!=null?d.commissionApporteur:''}" placeholder="450 / 700 / 1000" oninput="onCommissionApporteurInput()" onchange="saveBasicFields()"></div>
+    <input type="hidden" id="f_commissionApporteurAuto" value="${d.commissionApporteurAuto!==false?'true':'false'}">
+    <div class="fg"><label class="lbl">Apporteur d'affaires</label><input class="inp" id="f_apporteurAffaire" list="apporteurs-list" value="${esc(d.apporteurAffaire||'')}" placeholder="Nom de la personne / agence" onchange="saveBasicFields()">
+      <datalist id="apporteurs-list">${[...new Set(dossiers.map(x=>x.apporteurAffaire).filter(Boolean))].map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
+    </div>
+    <div class="fg full"><label class="lbl">Banque visée</label><input class="inp" id="f_banque" value="${esc(d.banque||'')}" placeholder="Crédit Agricole, BNP…" onchange="saveBasicFields()"></div>
+    <div class="fg full" id="gain-preview" style="background:var(--sky-soft);border-radius:10px;padding:12px 14px;font-size:12.5px;color:var(--navy);"></div>
+    <div class="fg full">
+      <label class="chk" style="display:inline-flex;width:auto;"><input type="checkbox" id="f_coEmprunteur" ${d.coEmprunteur?'checked':''} onchange="toggleCoEmprunteurFields();saveBasicFields();"> Il y a un co-emprunteur</label>
+    </div>
+    <div id="co-emprunteur-fields" style="display:${d.coEmprunteur?'contents':'none'};">
+      <div class="fg"><label class="lbl">Prénom co-emprunteur</label><input class="inp" id="f_coPrenom" value="${esc(d.coPrenom||'')}" placeholder="Julie" onchange="saveBasicFields()"></div>
+      <div class="fg"><label class="lbl">Nom co-emprunteur</label><input class="inp" id="f_coNom" value="${esc(d.coNom||'')}" placeholder="DUPONT" onchange="saveBasicFields()"></div>
+    </div>
+  </div>
+
+  <div class="section-t">Avancement du dossier</div>
+  <div class="etape-track">
+    ${ETAPES.map(e=>`<span class="etape-pill ${e.key===(d.etape||'prospect')?'current':''}" style="${e.key===(d.etape||'prospect')?`background:${e.color};border-color:${e.color};`:''}" onclick="pickEtape('${e.key}')">${esc(e.label)}</span>`).join('')}
+  </div>
+  <input type="hidden" id="f_etape" value="${esc(d.etape||'prospect')}">
+
+  <div class="section-t" id="compromis-date-title" style="display:${(d.etape||'prospect')==='attentecompromis'?'flex':'none'};">Signature du compromis</div>
+  <div class="grid" id="compromis-date-fields" style="display:${(d.etape||'prospect')==='attentecompromis'?'grid':'none'};">
+    <div class="fg"><label class="lbl">Date de signature prévue</label><input class="inp" type="date" id="f_dateSignatureCompromis" value="${esc(d.dateSignatureCompromis||'')}" onchange="saveBasicFields()"></div>
+  </div>
+
+  <div class="section-t">Profil(s) emprunteur / nature de l'opération</div>
+  <div class="profil-grid">
+    ${PROFILE_LIST.map(pr=>`<label class="profil-chip"><input type="checkbox" class="f_profil" value="${esc(pr)}" ${profils.includes(pr)?'checked':''}> ${esc(pr)}</label>`).join('')}
+  </div>
+  <div style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5;background:var(--sky-soft);padding:11px 14px;border-radius:10px;">
+    Cumulez plusieurs profils si nécessaire (ex : Salarié CDI + Investissement locatif). La liste des pièces s'adapte automatiquement.
+  </div>`;
+}
+function toggleCoEmprunteurFields(){
+  const cb=document.getElementById('f_coEmprunteur');
+  const box=document.getElementById('co-emprunteur-fields');
+  if(box) box.style.display=cb.checked?'contents':'none';
+}
+function pickEtape(key){
+  document.getElementById('f_etape').value=key;
+  document.querySelectorAll('.etape-pill').forEach((el,i)=>{
+    const e=ETAPES[i];
+    if(e.key===key){ el.classList.add('current'); el.style.background=e.color; el.style.borderColor=e.color; el.style.color='#fff'; }
+    else { el.classList.remove('current'); el.style.background=''; el.style.borderColor=''; el.style.color=''; }
+  });
+  const title=document.getElementById('compromis-date-title');
+  const fields=document.getElementById('compromis-date-fields');
+  if(title) title.style.display=(key==='attentecompromis')?'flex':'none';
+  if(fields) fields.style.display=(key==='attentecompromis')?'grid':'none';
+  if(currentId) saveBasicFields();
+}
+function readForm(){
+  const profils=[...document.querySelectorAll('.f_profil:checked')].map(c=>c.value);
+  const coCb=document.getElementById('f_coEmprunteur');
+  return {
+    prenom:val('f_prenom'), nom:val('f_nom'), email:val('f_email'),
+    telephone:val('f_telephone'), ref:val('f_ref'),
+    montantPret:val('f_montantPret')?parseFloat(val('f_montantPret')):null,
+    honoraires:val('f_honoraires')?parseFloat(val('f_honoraires')):null,
+    commissionBanque:val('f_commissionBanque')?parseFloat(val('f_commissionBanque')):null,
+    commissionBanqueAuto: val('f_commissionBanqueAuto')!=='false',
+    commissionApporteur:val('f_commissionApporteur')?parseFloat(val('f_commissionApporteur')):null,
+    commissionApporteurAuto: val('f_commissionApporteurAuto')!=='false',
+    apporteurAffaire:val('f_apporteurAffaire'),
+    banque:val('f_banque'), etape:val('f_etape')||'prospect', profils,
+    coEmprunteur: coCb?coCb.checked:false,
+    coPrenom: val('f_coPrenom'), coNom: val('f_coNom'),
+    dateSignatureCompromis: val('f_dateSignatureCompromis')
+  };
+}
+function val(id){ const e=document.getElementById(id); return e?e.value.trim():''; }
+
+function openNew(){
+  currentId=null;
+  document.getElementById('modal-title').textContent='Nouveau dossier';
+  document.getElementById('urgent-modal-btn').style.display='none';
+  document.getElementById('modal-body').innerHTML=formHTML({});
+  updateGainPreview();
+  document.getElementById('modal-progress').style.display='none';
+  document.getElementById('modal-actions').innerHTML=`
+    <button class="btn btn-primary" onclick="saveNew()">Créer le dossier &amp; générer les pièces</button>
+    <button class="btn btn-out" onclick="closeModal()">Annuler</button>`;
+  showModal();
+}
+async function saveNew(){
+  const f=readForm();
+  if(!f.prenom && !f.nom){ toast('Renseignez au moins le nom du client.','error'); return; }
+  if(f.profils.length===0){ toast('Sélectionnez au moins un profil emprunteur.','error'); return; }
+  f.pieces=generatePieces(f.profils,f.coEmprunteur).map(p=>({key:p.key,label:p.label,group:p.group,status:'',link:'',fileName:'',fileData:'',ncReason:''}));
+  f.urgent=false; f.note=''; f.relance1=''; f.relance2=''; f.historique=[];
+  f.created_at=new Date().toISOString();
+  const ok=await persist(f);
+  if(ok){ toast('Dossier créé.','ok'); await loadAll(); render(); openDossier(f._id); }
+}
+
+function openDossier(id){
+  const d=dossiers.find(x=>x._id===id); if(!d)return;
+  currentId=id;
+  document.getElementById('modal-title').textContent=((d.prenom||'')+' '+(d.nom||'').toUpperCase()).trim()||'Dossier';
+  updateUrgentModalBtn(d);
+  renderDossierBody(d);
+  showModal();
+}
+
+function renderDossierBody(d){
+  const groups={};
+  (d.pieces||[]).forEach((p,i)=>{ (groups[p.group]=groups[p.group]||[]).push({...p,_i:i}); });
+  let piecesHtml='';
+  Object.keys(groups).forEach(g=>{
+    piecesHtml+=`<div class="piece-group-t">${esc(g)}</div>`;
+    groups[g].forEach(p=>{
+      const i=p._i;
+      const hasLink=p.link&&p.link.trim();
+      const hasFile=p.fileData&&p.fileName;
+      const cls=p.status==='ok'?'checked':(p.status==='nc'?'nc':'');
+      const cbIcon=p.status==='nc'
+        ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`
+        : `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`;
+      piecesHtml+=`<div class="piece ${cls}" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event,${i})">
+        <div class="piece-cb" onclick="togglePiece(${i})" title="${p.status==='ok'?'Reçu conforme':'Marquer reçu conforme'}">${cbIcon}</div>
+        <div class="piece-label" onclick="togglePiece(${i})">${esc(p.label)}</div>
+        <button class="nc-toggle ${p.status==='nc'?'on':''}" onclick="toggleNC(${i})" title="Reçu mais non conforme">Non conforme</button>
+        <div class="piece-link">
+          ${hasFile
+            ? `<button class="lk-open file" title="Ouvrir le fichier importé" onclick="openFile(${i})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></button>`
+            : (hasLink
+              ? `<a class="lk-open" href="${esc(p.link)}" target="_blank" rel="noopener" title="Ouvrir le lien" onclick="event.stopPropagation()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>`
+              : '')
+          }
+          <button class="lk-add" title="Importer un fichier (ou glisser-déposer)" onclick="importFile(${i})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Importer</button>
+          <button class="lk-edit" title="Lien externe (Drive…)" onclick="setLink(${i})">⋯</button>
+        </div>
+        ${hasFile?`<div class="piece-filename">Fichier : <b>${esc(p.fileName)}</b> · <span style="cursor:pointer;color:var(--red);" onclick="removeFile(${i})">retirer</span></div>`:''}
+        ${p.status==='nc'&&p.ncReason?`<div class="piece-ncreason">⚠ Motif : ${esc(p.ncReason)} <span class="edit" onclick="editNCReason(${i})">modifier</span></div>`:''}
+      </div>`;
+    });
+  });
+
+  document.getElementById('modal-body').innerHTML=`
+    <div id="gain-summary-box" style="background:var(--navy);color:#fff;border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:13px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      ${gainSummaryInnerHTML(d)}
+    </div>
+    <div class="section-t">Pièces à fournir</div>
+    <div class="pieces-wrap">${piecesHtml||'<div style="padding:20px;color:var(--muted);font-size:13px;">Aucune pièce. Sélectionnez un profil emprunteur ci-dessous.</div>'}</div>
+
+    <div class="section-t">Banques sollicitées</div>
+    <div id="banques-list">${banquesListHTML(d)}</div>
+    <div class="banque-add-row">
+      <input class="inp" id="bq-new-nom" list="bq-suggestions" placeholder="Nom de la banque…">
+      <datalist id="bq-suggestions">${TEST_BANQUES.map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
+      <button class="btn btn-primary" onclick="addBanqueSollicitee()">Ajouter</button>
+    </div>
+
+    <div class="section-t">Relances client</div>
+    <div class="relance-row">
+      <span class="rl-lbl">1re relance faite le</span>
+      <input type="date" id="rl1" value="${esc(d.relance1||'')}" onchange="saveRelance()">
+      <button class="rl-today" onclick="setRelanceToday('rl1')">Aujourd'hui</button>
+    </div>
+    <div class="relance-row">
+      <span class="rl-lbl">2nde relance faite le</span>
+      <input type="date" id="rl2" value="${esc(d.relance2||'')}" onchange="saveRelance()">
+      <button class="rl-today" onclick="setRelanceToday('rl2')">Aujourd'hui</button>
+    </div>
+
+    <div class="section-t">Note interne</div>
+    <textarea class="txa" id="note-interne" placeholder="Notes internes sur ce dossier (non visibles par le client)…" onchange="saveNote()">${esc(d.note||'')}</textarea>
+
+    <div class="section-t">Historique des échanges</div>
+    <div class="histo-add">
+      <textarea class="txa" id="histo-new" placeholder="Ajouter un échange (appel, email, RDV…)" style="min-height:44px;"></textarea>
+      <button class="btn btn-primary" style="height:44px;" onclick="addHistorique()">Ajouter</button>
+    </div>
+    <div class="histo-list" id="histo-list">${histoListHTML(d)}</div>
+
+    <details style="margin-top:18px;">
+      <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--navy);">Modifier les caractéristiques du dossier (client, profils, étape)</summary>
+      <div style="margin-top:14px;">${formHTML(d)}</div>
+    </details>`;
+
+  document.getElementById('modal-progress').style.display='flex';
+  updateModalProgress(d);
+  updateGainPreview();
+
+  document.getElementById('modal-actions').innerHTML=`
+    <button class="btn btn-sky" onclick="copyRelanceMail()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/></svg>
+      Copier le mail de relance
+    </button>
+    <button class="btn btn-primary" onclick="regenPieces()">Régénérer les pièces</button>
+    <button class="btn btn-out" onclick="closeModal()">Fermer</button>
+    <button class="btn btn-danger" onclick="confirmDelete()">Supprimer</button>`;
+}
+
+function banquesListHTML(d){
+  const list=d.banquesSollicitees||[];
+  if(!list.length) return `<div style="font-size:12px;color:var(--muted);padding:6px 0 10px;">Aucune banque sollicitée pour l'instant.</div>`;
+  return list.map((b,i)=>{
+    const si=banqueStatutInfo(b.statut);
+    return `<div class="banque-row">
+      <span class="bq-nom">${esc(b.nom)}</span>
+      <select class="banque-statut" style="background:${si.color};" onchange="updateBanqueStatut(${i},this.value)">
+        ${BANQUE_STATUTS.map(s=>`<option value="${s.key}" ${s.key===b.statut?'selected':''}>${esc(s.label)}</option>`).join('')}
+      </select>
+      <input class="banque-taux" type="number" step="0.01" value="${b.taux!=null?b.taux:''}" placeholder="Taux %" onchange="updateBanqueTaux(${i},this.value)">
+      <button class="banque-del" title="Retirer" onclick="removeBanqueSollicitee(${i})">✕</button>
+    </div>`;
+  }).join('');
+}
+async function addBanqueSollicitee(){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  const input=document.getElementById('bq-new-nom');
+  const nom=(input.value||'').trim();
+  if(!nom){ toast('Indiquez le nom de la banque.','error'); return; }
+  d.banquesSollicitees=d.banquesSollicitees||[];
+  d.banquesSollicitees.push({nom,statut:'envoye',taux:null,dateEnvoi:new Date().toISOString().slice(0,10)});
+  input.value='';
+  document.getElementById('banques-list').innerHTML=banquesListHTML(d);
+  await persist(d); render();
+  toast('Banque ajoutée.','ok');
+}
+async function updateBanqueStatut(i,val){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  d.banquesSollicitees[i].statut=val;
+  document.getElementById('banques-list').innerHTML=banquesListHTML(d);
+  await persist(d); render();
+}
+async function updateBanqueTaux(i,val){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  d.banquesSollicitees[i].taux=val?parseFloat(val):null;
+  await persist(d); render();
+}
+async function removeBanqueSollicitee(i){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  d.banquesSollicitees.splice(i,1);
+  document.getElementById('banques-list').innerHTML=banquesListHTML(d);
+  await persist(d); render();
+  toast('Banque retirée.','ok');
+}
+
+function histoListHTML(d){
+  const list=(d.historique||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
+  if(!list.length) return `<div style="font-size:12px;color:var(--muted);padding:6px 0;">Aucun échange enregistré.</div>`;
+  return list.map(h=>`<div class="histo-item"><div class="histo-date">${frDateTime(h.date)}</div><div class="histo-txt">${esc(h.text)}</div></div>`).join('');
+}
+function frDateTime(iso){ const dt=new Date(iso); if(isNaN(dt))return iso; return dt.toLocaleDateString('fr-FR')+' à '+dt.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); }
+async function addHistorique(){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  const txt=(document.getElementById('histo-new').value||'').trim();
+  if(!txt){ toast('Saisissez un texte avant d\'ajouter.','error'); return; }
+  d.historique=d.historique||[];
+  d.historique.push({date:new Date().toISOString(), text:txt});
+  document.getElementById('histo-new').value='';
+  document.getElementById('histo-list').innerHTML=histoListHTML(d);
+  await persist(d);
+  toast('Échange ajouté à l\'historique.','ok');
+}
+
+async function togglePiece(i){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  d.pieces[i].status = d.pieces[i].status==='ok' ? '' : 'ok';
+  renderDossierBody(d); await persist(d); render();
+}
+async function toggleNC(i){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  if(d.pieces[i].status==='nc'){
+    d.pieces[i].status=''; d.pieces[i].ncReason='';
+  } else {
+    const reason=prompt('Pourquoi cette pièce est-elle non conforme ? (ex : document illisible, périmé, incomplet…)', d.pieces[i].ncReason||'');
+    if(reason===null) return;
+    const clean=reason.trim();
+    if(!clean){ toast('Merci de préciser un motif.','error'); return; }
+    d.pieces[i].status='nc'; d.pieces[i].ncReason=clean;
+  }
+  renderDossierBody(d); await persist(d); render();
+}
+async function editNCReason(i){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  const reason=prompt('Motif de non-conformité :', d.pieces[i].ncReason||'');
+  if(reason===null) return;
+  const clean=reason.trim();
+  if(!clean){ toast('Merci de préciser un motif.','error'); return; }
+  d.pieces[i].ncReason=clean;
+  renderDossierBody(d); await persist(d); render();
+}
+
+async function setLink(i){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  const url=prompt('Collez le lien vers la pièce (Drive, Dropbox, OneDrive, serveur…) :', d.pieces[i].link||'');
+  if(url===null)return;
+  const clean=url.trim();
+  if(clean && !/^https?:\/\//i.test(clean)){ toast('Le lien doit commencer par http:// ou https://','error'); return; }
+  d.pieces[i].link=clean;
+  if(clean && !d.pieces[i].status) d.pieces[i].status='ok';
+  renderDossierBody(d); await persist(d); render();
+  toast(clean?'Lien enregistré.':'Lien retiré.','ok');
+}
+
+let fileTargetIndex=null;
+function importFile(i){ fileTargetIndex=i; const inp=document.getElementById('file-input'); inp.value=''; inp.click(); }
+function onFileInput(e){ const f=e.target.files&&e.target.files[0]; if(f&&fileTargetIndex!=null) storeFile(fileTargetIndex,f); }
+function dragOver(e){ e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function dragLeave(e){ e.currentTarget.classList.remove('drag-over'); }
+function dropFile(e,i){ e.preventDefault(); e.currentTarget.classList.remove('drag-over'); const f=e.dataTransfer.files&&e.dataTransfer.files[0]; if(f) storeFile(i,f); }
+
+function storeFile(i,file){
+  const MAX=4*1024*1024;
+  if(file.size>MAX){ toast('Fichier > 4 Mo : préférez un lien externe (Drive).','error'); return; }
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  const r=new FileReader();
+  r.onload=async()=>{
+    d.pieces[i].fileData=r.result; d.pieces[i].fileName=file.name;
+    if(!d.pieces[i].status) d.pieces[i].status='ok';
+    renderDossierBody(d); await persist(d); render();
+    toast('Fichier importé : '+file.name,'ok');
+  };
+  r.onerror=()=>toast('Erreur de lecture du fichier.','error');
+  r.readAsDataURL(file);
+}
+function openFile(i){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  const p=d.pieces[i]; if(!p.fileData)return;
+  const w=window.open();
+  if(w) w.document.write(`<iframe src="${p.fileData}" style="border:0;width:100%;height:100%;position:fixed;inset:0"></iframe><title>${esc(p.fileName)}</title>`);
+  else toast('Autorisez les pop-ups pour ouvrir le fichier.','error');
+}
+async function removeFile(i){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  d.pieces[i].fileData=''; d.pieces[i].fileName='';
+  renderDossierBody(d); await persist(d); render(); toast('Fichier retiré.','ok');
+}
+
+function setRelanceToday(id){ const el=document.getElementById(id); el.value=new Date().toISOString().slice(0,10); saveRelance(); }
+async function saveRelance(){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  d.relance1=val('rl1'); d.relance2=val('rl2'); await persist(d); render();
+}
+async function saveNote(){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  d.note=document.getElementById('note-interne').value; await persist(d); render();
+}
+async function saveBasicFields(){
+  if(!currentId) return;
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  d.prenom=val('f_prenom'); d.nom=val('f_nom');
+  d.email=val('f_email'); d.telephone=val('f_telephone'); d.ref=val('f_ref');
+  d.montantPret=val('f_montantPret')?parseFloat(val('f_montantPret')):null;
+  d.honoraires=val('f_honoraires')?parseFloat(val('f_honoraires')):null;
+  d.commissionBanque=val('f_commissionBanque')?parseFloat(val('f_commissionBanque')):null;
+  d.commissionBanqueAuto=val('f_commissionBanqueAuto')!=='false';
+  d.commissionApporteur=val('f_commissionApporteur')?parseFloat(val('f_commissionApporteur')):null;
+  d.commissionApporteurAuto=val('f_commissionApporteurAuto')!=='false';
+  d.apporteurAffaire=val('f_apporteurAffaire');
+  d.banque=val('f_banque'); d.etape=val('f_etape')||'prospect';
+  const gainBox=document.getElementById('gain-summary-box');
+  if(gainBox) gainBox.innerHTML=gainSummaryInnerHTML(d);
+  const coCb=document.getElementById('f_coEmprunteur');
+  d.coEmprunteur=coCb?coCb.checked:false;
+  d.coPrenom=val('f_coPrenom'); d.coNom=val('f_coNom');
+  d.dateSignatureCompromis=val('f_dateSignatureCompromis');
+  await persist(d); render();
+  document.getElementById('modal-title').textContent=((d.prenom||'')+' '+(d.nom||'').toUpperCase()).trim()||'Dossier';
+  toast('Informations enregistrées.','ok');
+}
+
+function copyRelanceMail(){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  const manquantes=(d.pieces||[]).filter(p=>p.status!=='ok'&&p.status!=='nc').map(p=>p.label);
+  const nonConf=(d.pieces||[]).filter(p=>p.status==='nc');
+  if(manquantes.length===0 && nonConf.length===0){ toast('Aucune pièce manquante ou non conforme.','ok'); return; }
+
+  const clientNom=((d.prenom||'')+' '+(d.nom||'')).trim()||'Madame, Monsieur';
+  const gest=TITULAIRE_NOM;
+  const gestEmail=TITULAIRE_EMAIL;
+  const ref=d.ref?` (réf. ${d.ref})`:'';
+
+  let corps=`Bonjour ${d.prenom||clientNom},\n\n`;
+  corps+=`Dans le cadre de la constitution de votre dossier de financement immobilier${ref}, il nous manque les éléments suivants pour pouvoir avancer :\n`;
+  if(manquantes.length) corps+=`\nPièces manquantes :\n`+manquantes.map(p=>`  • ${p}`).join('\n')+'\n';
+  if(nonConf.length) corps+=`\nPièces reçues mais non conformes (à nous renvoyer) :\n`+nonConf.map(p=>`  • ${p.label}${p.ncReason?` — motif : ${p.ncReason}`:''}`).join('\n')+'\n';
+  corps+=`\nVous pouvez nous transmettre ces documents en réponse à ce mail. N'hésitez pas à me contacter pour toute question.\n\n`;
+  corps+=`Bien cordialement,\n${gest}\nLD COURTAGE`;
+  if(gestEmail) corps+=`\n${gestEmail}`;
+
+  const objet=`LD Courtage — Pièces manquantes pour votre dossier de financement${ref}`;
+  const full=`À : ${d.email||'[email client]'}\nObjet : ${objet}\n\n${corps}`;
+
+  navigator.clipboard.writeText(full).then(()=>{
+    toast('Mail de relance copié dans le presse-papier.','ok');
+  }).catch(()=>{
+    const mailto=`mailto:${encodeURIComponent(d.email||'')}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps)}`;
+    window.location.href=mailto;
+  });
+}
+
+function updateModalProgress(d){
+  const s=pieceStats(d);
+  document.getElementById('mp-pct').textContent=s.pct+' %';
+  const bar=document.getElementById('mp-bar');
+  bar.style.width=s.pct+'%';
+  bar.className='bar'+(s.pct===100?' done':'');
+}
+
+async function regenPieces(){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  const f=readForm();
+  if(f.profils.length===0){ toast('Sélectionnez au moins un profil emprunteur.','error'); return; }
+  const prev={};
+  (d.pieces||[]).forEach(p=>{ prev[p.key]={status:p.status,link:p.link||'',fileName:p.fileName||'',fileData:p.fileData||'',ncReason:p.ncReason||''}; });
+  Object.assign(d,f);
+  d.pieces=generatePieces(f.profils,f.coEmprunteur).map(p=>({
+    key:p.key,label:p.label,group:p.group,
+    status:(prev[p.key]&&prev[p.key].status)||'',
+    link:(prev[p.key]&&prev[p.key].link)||'',
+    fileName:(prev[p.key]&&prev[p.key].fileName)||'',
+    fileData:(prev[p.key]&&prev[p.key].fileData)||'',
+    ncReason:(prev[p.key]&&prev[p.key].ncReason)||''
+  }));
+  await persist(d);
+  toast('Pièces régénérées selon les profils.','ok');
+  document.getElementById('modal-title').textContent=((d.prenom||'')+' '+(d.nom||'').toUpperCase()).trim()||'Dossier';
+  renderDossierBody(d); render();
+}
+
+function showConfirm(msg){
+  return new Promise(resolve=>{
+    const ov=document.getElementById('confirm-overlay');
+    document.getElementById('confirm-message').textContent=msg;
+    ov.classList.add('show');
+    const yes=document.getElementById('confirm-yes');
+    const no=document.getElementById('confirm-no');
+    function cleanup(val){ ov.classList.remove('show'); yes.onclick=null; no.onclick=null; resolve(val); }
+    yes.onclick=()=>cleanup(true);
+    no.onclick=()=>cleanup(false);
+  });
+}
+
+async function confirmDelete(){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  const name=((d.prenom||'')+' '+(d.nom||'')).trim()||'ce dossier';
+  const ok=await showConfirm('Supprimer définitivement le dossier de '+name+' ?');
+  if(ok){
+    await removeDossier(currentId); await loadAll(); render(); closeModal(); toast('Dossier supprimé.','ok');
+  }
+}
+
+/* ───────── TÂCHES DU JOUR ───────── */
+let tasksOpen=true;
+function toggleTasksOpen(){ tasksOpen=!tasksOpen; document.getElementById('tasks-body').style.display=tasksOpen?'block':'none'; document.getElementById('tasks-chevron').textContent=tasksOpen?'▾':'▸'; }
+function computeTasks(){
+  const today=new Date().toISOString().slice(0,10);
+  const tasks=[];
+  dossiers.forEach(d=>{
+    if(dossierState(d)==='ajour') return;
+    let due=false, why='', late=false;
+    if(!d.relance1){
+      due=true; why='Aucune relance envoyée encore';
+    } else if(d.relance1 && !d.relance2){
+      const days=Math.floor((new Date(today)-new Date(d.relance1))/86400000);
+      if(days>=7){ due=true; late=days>10; why=`1re relance le ${frDate(d.relance1)} (${days} j) — 2nde relance à prévoir`; }
+    }
+    if(due) tasks.push({d, why, late});
+  });
+  return tasks;
+}
+function renderTasksToday(){
+  const tasks=computeTasks();
+  const count=document.getElementById('tasks-count');
+  count.textContent=tasks.length;
+  count.className='tasks-count'+(tasks.length===0?' zero':'');
+  const body=document.getElementById('tasks-body');
+  body.style.display=tasksOpen?'block':'none';
+  if(!tasks.length){ body.innerHTML=`<div style="font-size:12.5px;color:var(--muted);padding:8px 4px;">Aucune relance en attente aujourd'hui. 🎉</div>`; return; }
+  body.innerHTML=tasks.map(t=>{
+    const name=((t.d.prenom||'')+' '+(t.d.nom||'').toUpperCase()).trim()||'Sans nom';
+    return `<div class="task-item" onclick="openDossier('${t.d._id}')">
+      <div><div class="ti-name">${esc(name)}</div><div class="ti-why ${t.late?'ti-late':''}">${esc(t.why)}</div></div>
+    </div>`;
+  }).join('');
+}
+
+/* ───────── TABLEAU DE BORD PAR CONSEILLER ───────── */
+let dashOpen=false;
+function toggleDashboard(){ dashOpen=!dashOpen; document.getElementById('dash-panel').style.display=dashOpen?'block':'none'; if(dashOpen) renderDashboard(); }
+function renderDashboard(){
+  const total=dossiers.length;
+  const ajour=dossiers.filter(d=>dossierState(d)==='ajour').length;
+  const incomplet=total-ajour;
+  const urgent=dossiers.filter(d=>d.urgent).length;
+  const offres=dossiers.filter(d=>d.etape==='offrepret').length;
+  let totalGainGeneral=0;
+  dossiers.forEach(d=>{ totalGainGeneral+=calcGain(d.honoraires,d.commissionBanque,d.commissionApporteur); });
+
+  /* Récap par apporteur d'affaires */
+  const apporteursMap={};
+  dossiers.forEach(d=>{
+    const nom=(d.apporteurAffaire||'').trim()||'Non renseigné / direct';
+    if(!apporteursMap[nom]) apporteursMap[nom]={nb:0,commission:0,montantTotal:0};
+    apporteursMap[nom].nb++;
+    apporteursMap[nom].commission+=parseFloat(d.commissionApporteur)||0;
+    apporteursMap[nom].montantTotal+=parseFloat(d.montantPret)||0;
+  });
+  const apporteursRows=Object.entries(apporteursMap).sort((a,b)=>b[1].commission-a[1].commission);
+
+  /* Détail par dossier */
+  const detailRows=dossiers.map(d=>{
+    const name=((d.prenom||'')+' '+(d.nom||'').toUpperCase()).trim()||'Sans nom';
+    const ei=etapeInfo(d.etape||'prospect');
+    return {
+      name, etapeLabel:ei.label, etapeColor:ei.color,
+      montant: d.montantPret?parseFloat(d.montantPret):0,
+      frais: parseFloat(d.honoraires)||0,
+      commBanque: parseFloat(d.commissionBanque)||0,
+      commApporteur: parseFloat(d.commissionApporteur)||0,
+      gain: calcGain(d.honoraires,d.commissionBanque,d.commissionApporteur)
+    };
+  }).sort((a,b)=>b.gain-a.gain);
+
+  document.getElementById('dash-panel').innerHTML=`
+    <div class="section-t" style="margin-top:0;">Chiffre d'affaires à venir (estimé)</div>
+    <div style="background:var(--navy);color:#fff;border-radius:12px;padding:16px 18px;margin-bottom:18px;">
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:.6px;opacity:.7;margin-bottom:4px;">Gain net total estimé — tous dossiers en cours</div>
+      <div style="font-size:26px;font-weight:800;">${totalGainGeneral.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} €</div>
+      <div style="font-size:11px;opacity:.75;margin-top:4px;">Formule : (frais de courtage + commission banque − commission apporteur) × 75 %, cumulée sur ${total} dossier(s)</div>
+    </div>
+
+    <div class="section-t">Vue d'ensemble</div>
+    <table class="dash-table">
+      <tr><th>Dossiers</th><th>À jour</th><th>Incomplets</th><th>Urgents</th><th>Offres éditées</th></tr>
+      <tr>
+        <td class="num">${total}</td>
+        <td class="num" style="color:var(--green)">${ajour}</td>
+        <td class="num" style="color:var(--amber)">${incomplet}</td>
+        <td class="num" style="color:var(--red)">${urgent}</td>
+        <td class="num" style="color:var(--purple)">${offres}</td>
+      </tr>
+    </table>
+
+    <div class="section-t">Récapitulatif par apporteur d'affaires</div>
+    <table class="dash-table">
+      <tr><th>Apporteur</th><th>Dossiers apportés</th><th>Montant total emprunté</th><th>Commission due (cumulée)</th></tr>
+      ${apporteursRows.map(([nom,v])=>`<tr>
+        <td>${esc(nom)}</td>
+        <td class="num">${v.nb}</td>
+        <td class="num">${v.montantTotal.toLocaleString('fr-FR')} €</td>
+        <td class="num" style="color:var(--purple)">${v.commission.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} €</td>
+      </tr>`).join('')}
+    </table>
+
+    <div class="section-t">Détail par dossier</div>
+    <div style="overflow-x:auto;">
+    <table class="dash-table">
+      <tr><th>Client</th><th>Étape</th><th>Montant prêt</th><th>Frais courtage</th><th>Commission banque</th><th>Commission apporteur</th><th>Gain net</th></tr>
+      ${detailRows.map(r=>`<tr>
+        <td>${esc(r.name)}</td>
+        <td><span class="bq-pill" style="background:${r.etapeColor};">${esc(r.etapeLabel)}</span></td>
+        <td class="num">${r.montant?r.montant.toLocaleString('fr-FR')+' €':'—'}</td>
+        <td class="num">${r.frais.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} €</td>
+        <td class="num">${r.commBanque.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} €</td>
+        <td class="num" style="color:var(--purple)">${r.commApporteur.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} €</td>
+        <td class="num" style="color:var(--green)">${r.gain.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} €</td>
+      </tr>`).join('')}
+      ${detailRows.length===0?'<tr><td colspan="7" style="text-align:center;color:var(--muted);">Aucun dossier</td></tr>':''}
+    </table>
+    </div>`;
+}
+
+/* ───────── JEU DE DONNÉES TEST (20 dossiers fictifs) ───────── */
+const TEST_PRENOMS_NOMS=[
+  ['Marie','Lefevre'],['Julien','Bernard'],['Sophie','Moreau'],['Nicolas','Petit'],
+  ['Camille','Roux'],['Thomas','Fontaine'],['Laura','Girard'],['Maxime','Andre'],
+  ['Emilie','Mercier'],['Antoine','Dupuis'],['Charlotte','Lambert'],['Romain','Bonnet'],
+  ['Pauline','Francois'],['Hugo','Martinez'],['Manon','Garcia'],['Alexandre','Rousseau'],
+  ['Lea','Blanc'],['Kevin','Guerin'],['Clara','Muller'],['Florian','Henry']
+];
+const TEST_BANQUES=['Crédit Agricole','BNP Paribas','Société Générale','Banque Populaire','CIC','LCL','Crédit Mutuel'];
+const TEST_APPORTEURS=['','','Vivien Gourbeyre (notaire)','Agence ImmoPlus','','Christophe Afonso','','Réseau personnel'];
+function randDaysAgo(n){ const d=new Date(); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); }
+async function recalcAllCommissions(){
+  if(dossiers.length===0){ toast('Aucun dossier à recalculer.','ok'); return; }
+  const ok=await showConfirm('Recalculer la commission banque (0,5 % du montant emprunté) et la commission apporteur (barème 450 € / 700 € / 1000 €) pour les '+dossiers.length+' dossier(s) existant(s) ? Les valeurs actuelles seront remplacées.');
+  if(!ok) return;
+  let count=0;
+  for(const d of dossiers){
+    d.commissionBanque=calcCommissionBanqueAuto(d.montantPret);
+    d.commissionBanqueAuto=true;
+    d.commissionApporteur=calcCommissionApporteurAuto(d.montantPret);
+    d.commissionApporteurAuto=true;
+    await persist(d);
+    count++;
+  }
+  render();
+  toast(count+' dossier(s) recalculé(s) (banque + apporteur).','ok');
+}
+
+async function seedTestData(){
+  const ok=await showConfirm('Générer 20 dossiers fictifs de test ? (ils seront ajoutés aux dossiers existants)');
+  if(!ok) return;
+  const statuts=ETAPES.map(e=>e.key);
+  let count=0;
+  TEST_PRENOMS_NOMS.forEach((pn,idx)=>{
+    const [prenom,nom]=pn;
+    const nbProfils=1+(idx%2);
+    const profils=[];
+    for(let k=0;k<nbProfils;k++){ const pr=PROFILE_LIST[(idx+k*2)%PROFILE_LIST.length]; if(!profils.includes(pr)) profils.push(pr); }
+    const pieces=generatePieces(profils).map((p,pi)=>{
+      let status='';
+      const mod=(idx+pi)%5;
+      if(mod===0||mod===1) status='ok';
+      else if(mod===2) status='nc';
+      return {key:p.key,label:p.label,group:p.group,status,link:'',fileName:'',fileData:'',ncReason:status==='nc'?'Document illisible ou périmé (exemple test)':''};
+    });
+    const urgent = idx%6===0;
+    const etape = statuts[idx%statuts.length];
+    const hasRelance1 = idx%4!==0;
+    const hasRelance2 = idx%7===0;
+    const d={
+      prenom, nom,
+      email:(prenom+'.'+nom).toLowerCase().replace(/[éèê]/g,'e').replace(/[àâ]/g,'a')+'@exemple-test.fr',
+      telephone:'06 '+String(10+idx).padStart(2,'0')+' '+String(20+idx).padStart(2,'0')+' '+String(30+idx).padStart(2,'0')+' '+String(40+idx).padStart(2,'0'),
+      ref:'TEST-2026-'+String(idx+1).padStart(3,'0'),
+      montantPret:150000+idx*8500,
+      honoraires:Math.round((690+idx*23)*100)/100,
+      commissionBanque:calcCommissionBanqueAuto(150000+idx*8500),
+      commissionBanqueAuto: true,
+      commissionApporteur: TEST_APPORTEURS[idx%TEST_APPORTEURS.length] ? calcCommissionApporteurAuto(150000+idx*8500) : 0,
+      commissionApporteurAuto: true,
+      apporteurAffaire: TEST_APPORTEURS[idx%TEST_APPORTEURS.length],
+      banquesSollicitees: (()=>{
+        const n=1+(idx%3);
+        const statuts=['envoye','attente','accepte','refuse'];
+        const arr=[];
+        for(let k=0;k<n;k++){
+          arr.push({nom:TEST_BANQUES[(idx+k)%TEST_BANQUES.length],statut:statuts[(idx+k)%statuts.length],taux:Math.round((3.2+((idx+k)%10)*0.08)*100)/100,dateEnvoi:randDaysAgo(2+idx+k)});
+        }
+        return arr;
+      })(),
+      banque:TEST_BANQUES[idx%TEST_BANQUES.length],
+      etape, profils, pieces,
+      urgent, note:'Dossier fictif généré pour tests (à supprimer après usage).',
+      relance1:hasRelance1?randDaysAgo(3+idx):'', relance2:hasRelance2?randDaysAgo(1+idx):'',
+      historique: hasRelance1?[{date:new Date(Date.now()-86400000*(3+idx)).toISOString(), text:'1re relance envoyée par email (donnée de test).'}]:[],
+      created_at:new Date(Date.now()-86400000*idx).toISOString(),
+      _id:'test_'+Date.now()+'_'+idx+'_'+Math.random().toString(36).slice(2,6)
+    };
+    dossiers.unshift(d);
+    count++;
+  });
+  if(useCloud){
+    dossiers.slice(0,count).forEach(d=>{ const copy={...d}; delete copy._id; sb.from('dossiers_financement').insert({data:copy}).then(()=>{}); });
+    toast(count+' dossiers test envoyés (cloud).','ok');
+  } else {
+    try{
+      localStorage.setItem(LS_KEY, JSON.stringify(dossiers));
+      toast(count+' dossiers test ajoutés.','ok');
+    }catch(e){
+      console.error(e);
+      toast('Stockage local indisponible dans ce navigateur/contexte (essayez le fichier ouvert directement, hors aperçu intégré).','error');
+    }
+  }
+  render();
+}
+
+function showModal(){ document.getElementById('overlay').classList.add('show'); }
+function closeModal(){ document.getElementById('overlay').classList.remove('show'); currentId=null; }
+document.getElementById('overlay').addEventListener('click',e=>{ if(e.target.id==='overlay') closeModal(); });
+
+function toast(msg,type){ const t=document.getElementById('toast'); t.textContent=msg; t.className='toast show '+(type||''); setTimeout(()=>{t.className='toast';},3000); }
+
+init();
+</script>
+</body>
+</html>
