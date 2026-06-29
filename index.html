@@ -30,7 +30,7 @@ body{font-family:'Poppins',sans-serif;background:var(--bg);color:var(--ink);min-
 .sync-dot.on{background:var(--green);}
 .sync-dot.off{background:var(--red);}
 
-.wrap{max-width:1080px;margin:0 auto;padding:24px 18px 70px;}
+.wrap{max-width:100%;margin:0;padding:20px 22px 50px;}
 
 /* TÂCHES DU JOUR */
 .tasks-banner{background:var(--white);border:1.5px solid var(--sky);border-radius:14px;padding:16px 18px;margin-bottom:18px;box-shadow:0 3px 14px rgba(35,56,117,.04);}
@@ -82,7 +82,18 @@ body{font-family:'Poppins',sans-serif;background:var(--bg);color:var(--ink);min-
 .dossier-list{display:flex;flex-direction:column;gap:12px;}
 
 /* KANBAN */
-.kanban-wrap{display:flex;gap:14px;overflow-x:auto;padding-bottom:14px;-webkit-overflow-scrolling:touch;}
+.kanban-wrap{display:flex;gap:14px;overflow-x:auto;padding-bottom:14px;-webkit-overflow-scrolling:touch;cursor:grab;scrollbar-width:thin;}
+.kanban-wrap.panning{cursor:grabbing;user-select:none;}
+.kanban-wrap.panning .kanban-card{pointer-events:none;}
+.kanban-card.drop-before{box-shadow:0 -3px 0 0 var(--navy) inset;}
+.kanban-card.drop-after{box-shadow:0 3px 0 0 var(--navy) inset;}
+.piece-add-row{display:flex;gap:8px;margin-top:10px;}
+.piece-add-row input{flex:1;}
+.piece-remove{background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:3px 6px;border-radius:6px;flex-shrink:0;}
+.piece-remove:hover{background:rgba(192,57,43,.08);color:var(--red);}
+.pieces-actions{display:flex;justify-content:flex-end;padding:8px 12px 2px;}
+.btn-checkall{font-family:'Poppins',sans-serif;font-size:11.5px;font-weight:600;color:var(--green);background:#E7F4ED;border:1.5px solid #BFE3CC;border-radius:8px;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s;}
+.btn-checkall:hover{background:#D7EEE1;}
 .kanban-col{flex:0 0 270px;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:12px;min-height:120px;transition:background .15s,outline .15s;}
 .kanban-col.drag-over{background:var(--sky-soft);outline:2px dashed var(--sky);}
 .kanban-col-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:9px;border-bottom:3px solid var(--line);}
@@ -681,23 +692,47 @@ function gainSummaryInnerHTML(d){
 
 /* ───────── VUE KANBAN (drag & drop par étape) ───────── */
 let draggedId=null;
+let dropTargetCardId=null, dropPosition=null;
+const kbPanState={active:false,el:null,startX:0,startScroll:0};
+function kbPanStart(ev){
+  if(ev.target.closest('.kanban-card')) return;
+  kbPanState.active=true; kbPanState.el=ev.currentTarget;
+  kbPanState.startX=ev.pageX; kbPanState.startScroll=ev.currentTarget.scrollLeft;
+  ev.currentTarget.classList.add('panning');
+}
+function kbPanMove(ev){
+  if(!kbPanState.active) return;
+  const dx=ev.pageX-kbPanState.startX;
+  kbPanState.el.scrollLeft=kbPanState.startScroll-dx;
+}
+function kbPanEnd(){
+  if(kbPanState.active){ kbPanState.el.classList.remove('panning'); kbPanState.active=false; }
+}
+document.addEventListener('mousemove',kbPanMove);
+document.addEventListener('mouseup',kbPanEnd);
+
 function renderKanban(container, items){
-  container.innerHTML=`<div class="kanban-wrap">${ETAPES.map(e=>{
-    const colItems=items.filter(d=>(d.etape||'prospect')===e.key);
-    return `<div class="kanban-col" ondragover="kbDragOver(event)" ondragleave="kbDragLeave(event)" ondrop="kbDrop(event,'${e.key}')">
+  const oldWrap=container.querySelector('.kanban-wrap');
+  const savedScroll=oldWrap?oldWrap.scrollLeft:0;
+  container.innerHTML=`<div class="kanban-wrap" onmousedown="kbPanStart(event)">${ETAPES.map(e=>{
+    const colItems=items.filter(d=>(d.etape||'prospect')===e.key).sort((a,b)=>(a.kord||0)-(b.kord||0));
+    return `<div class="kanban-col" data-etape="${e.key}" ondragover="kbColDragOver(event,'${e.key}')" ondragleave="kbDragLeave(event)" ondrop="kbDrop(event,'${e.key}')">
       <div class="kanban-col-head" style="border-bottom-color:${e.color};">
         <span class="kanban-col-title" style="color:${e.color};">${esc(e.label)}</span>
         <span class="kanban-col-count" style="background:${e.color};">${colItems.length}</span>
       </div>
-      ${colItems.length===0?'<div class="kanban-empty">Aucun dossier</div>':colItems.map(d=>kanbanCardHTML(d,e)).join('')}
+      ${colItems.length===0?'<div class="kanban-empty">Aucun dossier</div>':colItems.map(d=>kanbanCardHTML(d)).join('')}
     </div>`;
   }).join('')}</div>`;
+  const newWrap=container.querySelector('.kanban-wrap');
+  if(newWrap) newWrap.scrollLeft=savedScroll;
 }
-function kanbanCardHTML(d,e){
+function kanbanCardHTML(d){
   const s=pieceStats(d);
   const name=((d.prenom||'')+' '+(d.nom||'').toUpperCase()).trim()||'Sans nom';
-  return `<div class="kanban-card ${d.urgent?'urgent':''}" draggable="true"
+  return `<div class="kanban-card ${d.urgent?'urgent':''}" draggable="true" data-id="${d._id}"
       ondragstart="kbDragStart(event,'${d._id}')" ondragend="kbDragEnd(event)"
+      ondragover="kbCardDragOver(event,'${d._id}')"
       onclick="openDossier('${d._id}')">
     <div class="kc-name">${esc(name)} ${d.urgent?'<span class="urgent-flag" style="font-size:8px;">⚠</span>':''}</div>
     <div class="kc-meta">
@@ -710,18 +745,63 @@ function kanbanCardHTML(d,e){
     </div>
   </div>`;
 }
+function clearDropIndicators(){
+  document.querySelectorAll('.kanban-card.drop-before,.kanban-card.drop-after').forEach(el=>{ el.classList.remove('drop-before','drop-after'); });
+}
 function kbDragStart(ev,id){ draggedId=id; ev.currentTarget.classList.add('dragging'); ev.dataTransfer.effectAllowed='move'; ev.dataTransfer.setData('text/plain',id); }
-function kbDragEnd(ev){ ev.currentTarget.classList.remove('dragging'); }
-function kbDragOver(ev){ ev.preventDefault(); ev.currentTarget.classList.add('drag-over'); }
+function kbDragEnd(ev){ ev.currentTarget.classList.remove('dragging'); clearDropIndicators(); dropTargetCardId=null; dropPosition=null; }
+function kbCardDragOver(ev,cardId){
+  ev.preventDefault(); ev.stopPropagation();
+  if(cardId===draggedId) return;
+  const rect=ev.currentTarget.getBoundingClientRect();
+  const isBefore=(ev.clientY-rect.top) < rect.height/2;
+  dropTargetCardId=cardId; dropPosition=isBefore?'before':'after';
+  clearDropIndicators();
+  ev.currentTarget.classList.add(isBefore?'drop-before':'drop-after');
+}
+function kbColDragOver(ev,stageKey){
+  ev.preventDefault(); ev.currentTarget.classList.add('drag-over');
+  // si on survole le fond de colonne (pas une carte précise), on vise la fin de la colonne
+  if(!ev.target.closest('.kanban-card')){ dropTargetCardId=null; dropPosition=null; clearDropIndicators(); }
+}
 function kbDragLeave(ev){ ev.currentTarget.classList.remove('drag-over'); }
 async function kbDrop(ev,stageKey){
   ev.preventDefault(); ev.currentTarget.classList.remove('drag-over');
   const id=draggedId||ev.dataTransfer.getData('text/plain');
-  draggedId=null;
+  const targetCardId=dropTargetCardId, position=dropPosition;
+  draggedId=null; dropTargetCardId=null; dropPosition=null;
+  clearDropIndicators();
   if(!id) return;
-  await changeEtape(id,stageKey);
+  const d=dossiers.find(x=>x._id===id); if(!d) return;
+
+  const colItemsExcl=dossiers.filter(x=>(x.etape||'prospect')===stageKey && x._id!==id).sort((a,b)=>(a.kord||0)-(b.kord||0));
+  let newKord;
+  if(targetCardId){
+    const idx=colItemsExcl.findIndex(x=>x._id===targetCardId);
+    if(idx>=0){
+      const target=colItemsExcl[idx];
+      if(position==='before'){
+        const prev=colItemsExcl[idx-1];
+        newKord=prev?((prev.kord||0)+(target.kord||0))/2:(target.kord||0)-1;
+      } else {
+        const next=colItemsExcl[idx+1];
+        newKord=next?((target.kord||0)+(next.kord||0))/2:(target.kord||0)+1;
+      }
+    }
+  }
+  if(newKord===undefined){
+    const last=colItemsExcl[colItemsExcl.length-1];
+    newKord=last?(last.kord||0)+1:Date.now();
+  }
+  const etapeChanged=d.etape!==stageKey;
+  d.etape=stageKey;
+  d.kord=newKord;
+  await persist(d);
+  render();
+  if(etapeChanged) toast('Étape mise à jour : '+etapeInfo(stageKey).label,'ok');
 }
 function esc(s){ if(s==null)return''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
 
 async function changeEtape(id,val){
   const d=dossiers.find(x=>x._id===id); if(!d)return;
@@ -856,10 +936,10 @@ async function saveNew(){
   if(!f.prenom && !f.nom){ toast('Renseignez au moins le nom du client.','error'); return; }
   if(f.profils.length===0){ toast('Sélectionnez au moins un profil emprunteur.','error'); return; }
   f.pieces=generatePieces(f.profils,f.coEmprunteur).map(p=>({key:p.key,label:p.label,group:p.group,status:'',link:'',fileName:'',fileData:'',ncReason:''}));
-  f.urgent=false; f.note=''; f.relance1=''; f.relance2=''; f.historique=[];
+  f.urgent=false; f.note=''; f.relance1=''; f.relance2=''; f.historique=[]; f.kord=Date.now();
   f.created_at=new Date().toISOString();
   const ok=await persist(f);
-  if(ok){ toast('Dossier créé.','ok'); await loadAll(); render(); openDossier(f._id); }
+  if(ok){ toast('Dossier créé.','ok'); await loadAll(); render(); closeModal(); }
 }
 
 function openDossier(id){
@@ -898,6 +978,7 @@ function renderDossierBody(d){
           }
           <button class="lk-add" title="Importer un fichier (ou glisser-déposer)" onclick="importFile(${i})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Importer</button>
           <button class="lk-edit" title="Lien externe (Drive…)" onclick="setLink(${i})">⋯</button>
+          <button class="piece-remove" title="Supprimer cette pièce" onclick="removePiece(${i})">✕</button>
         </div>
         ${hasFile?`<div class="piece-filename">Fichier : <b>${esc(p.fileName)}</b> · <span style="cursor:pointer;color:var(--red);" onclick="removeFile(${i})">retirer</span></div>`:''}
         ${p.status==='nc'&&p.ncReason?`<div class="piece-ncreason">⚠ Motif : ${esc(p.ncReason)} <span class="edit" onclick="editNCReason(${i})">modifier</span></div>`:''}
@@ -910,7 +991,19 @@ function renderDossierBody(d){
       ${gainSummaryInnerHTML(d)}
     </div>
     <div class="section-t">Pièces à fournir</div>
-    <div class="pieces-wrap">${piecesHtml||'<div style="padding:20px;color:var(--muted);font-size:13px;">Aucune pièce. Sélectionnez un profil emprunteur ci-dessous.</div>'}</div>
+    <div class="pieces-wrap">
+      <div class="pieces-actions">
+        <button class="btn-checkall" onclick="checkAllPieces()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          Tout cocher
+        </button>
+      </div>
+      ${piecesHtml||'<div style="padding:20px;color:var(--muted);font-size:13px;">Aucune pièce. Sélectionnez un profil emprunteur ci-dessous.</div>'}
+      <div class="piece-add-row">
+        <input class="inp" id="piece-new-label" placeholder="Ajouter une pièce complémentaire…">
+        <button class="btn btn-primary" onclick="addCustomPiece()">Ajouter</button>
+      </div>
+    </div>
 
     <div class="section-t">Banques sollicitées</div>
     <div id="banques-list">${banquesListHTML(d)}</div>
@@ -1029,6 +1122,29 @@ async function togglePiece(i){
   const d=dossiers.find(x=>x._id===currentId); if(!d)return;
   d.pieces[i].status = d.pieces[i].status==='ok' ? '' : 'ok';
   renderDossierBody(d); await persist(d); render();
+}
+async function checkAllPieces(){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  (d.pieces||[]).forEach(p=>{ p.status='ok'; p.ncReason=''; });
+  renderDossierBody(d); await persist(d); render();
+  toast('Toutes les pièces ont été cochées.','ok');
+}
+async function addCustomPiece(){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  const input=document.getElementById('piece-new-label');
+  const label=(input.value||'').trim();
+  if(!label){ toast('Indiquez le nom de la pièce.','error'); return; }
+  d.pieces=d.pieces||[];
+  d.pieces.push({key:'custom_'+Date.now()+'_'+Math.random().toString(36).slice(2,5),label,group:'Pièces complémentaires',status:'',link:'',fileName:'',fileData:'',ncReason:'',custom:true});
+  input.value='';
+  renderDossierBody(d); await persist(d); render();
+  toast('Pièce ajoutée.','ok');
+}
+async function removePiece(i){
+  const d=dossiers.find(x=>x._id===currentId); if(!d)return;
+  d.pieces.splice(i,1);
+  renderDossierBody(d); await persist(d); render();
+  toast('Pièce retirée.','ok');
 }
 async function toggleNC(i){
   const d=dossiers.find(x=>x._id===currentId); if(!d)return;
@@ -1176,6 +1292,7 @@ async function regenPieces(){
   if(f.profils.length===0){ toast('Sélectionnez au moins un profil emprunteur.','error'); return; }
   const prev={};
   (d.pieces||[]).forEach(p=>{ prev[p.key]={status:p.status,link:p.link||'',fileName:p.fileName||'',fileData:p.fileData||'',ncReason:p.ncReason||''}; });
+  const customPieces=(d.pieces||[]).filter(p=>p.custom===true);
   Object.assign(d,f);
   d.pieces=generatePieces(f.profils,f.coEmprunteur).map(p=>({
     key:p.key,label:p.label,group:p.group,
@@ -1184,9 +1301,9 @@ async function regenPieces(){
     fileName:(prev[p.key]&&prev[p.key].fileName)||'',
     fileData:(prev[p.key]&&prev[p.key].fileData)||'',
     ncReason:(prev[p.key]&&prev[p.key].ncReason)||''
-  }));
+  })).concat(customPieces);
   await persist(d);
-  toast('Pièces régénérées selon les profils.','ok');
+  toast('Pièces régénérées selon les profils (pièces complémentaires conservées).','ok');
   document.getElementById('modal-title').textContent=((d.prenom||'')+' '+(d.nom||'').toUpperCase()).trim()||'Dossier';
   renderDossierBody(d); render();
 }
@@ -1410,6 +1527,7 @@ async function seedTestData(){
       relance1:hasRelance1?randDaysAgo(3+idx):'', relance2:hasRelance2?randDaysAgo(1+idx):'',
       historique: hasRelance1?[{date:new Date(Date.now()-86400000*(3+idx)).toISOString(), text:'1re relance envoyée par email (donnée de test).'}]:[],
       created_at:new Date(Date.now()-86400000*idx).toISOString(),
+      kord:idx,
       _id:'test_'+Date.now()+'_'+idx+'_'+Math.random().toString(36).slice(2,6)
     };
     dossiers.unshift(d);
